@@ -25,7 +25,9 @@ cd whatsapp-bot
 npm run simulate
 ```
 
-Chat as a patron in the terminal. When the bot shows options, type the option's number to tap it. Type `/db` to see what was saved and `/reset` to start again as a new person. Run `npm test` to check everything works.
+Chat as a patron in the terminal. Or run `npm run build-demo` and open `demo/index.html` in a browser: the same bot in a phone-style chat, with a mini dashboard to confirm bookings. Rebuild it after changing `config/bot.json`.
+
+In the terminal simulator, When the bot shows options, type the option's number to tap it. Type `/db` to see what was saved and `/reset` to start again as a new person. Run `npm test` to check everything works.
 
 ## 2. Program the questions and replies
 

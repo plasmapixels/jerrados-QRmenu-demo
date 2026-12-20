@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jerrado's WhatsApp bot demo</title>
+<meta name="claude:search" content="A working demo of a restaurant's WhatsApp assistant. Chat with the bot as a guest in a phone-style chat: tap menu options, join the VIP list, book a table, ask about opening hours, unsubscribe or delete your data. Beside it, a small restaurant dashboard shows saved guest details, booking requests with Confirm and Decline buttons, and staff alerts. Deep green and tomato red, like a chatbot simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ea,#121a15);--card:light-dark(#fffdf8,#1b261f);--ink:light-dark(#1d1d1b,#ecebe5);--muted:light-dark(#6b6b63,#a3aaa2);
+--line:light-dark(#e4dfd3,#2e3b32);--green:#1c2b22;--green2:#2c4234;--tomato:#c8372d;--ok:light-dark(#2f7a4a,#6fc38f);
+--wall:light-dark(#ece5d8,#0f1512);--inb:light-dark(#ffffff,#1f2a23);--outb:light-dark(#dcefd9,#24452f);--btn:light-dark(#1f6f8b,#7cc4dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Thai",sans-serif;overflow-x:clip}
+header{background:var(--green);color:#f4f1ea;padding:28px max(5vw,16px) 26px}
+header h1{font:italic 700 clamp(30px,5vw,46px)/1.05 "Playfair Display",Georgia,serif;margin:0 0 8px}
+header p{margin:0;max-width:66ch;color:#cfdccf}
+header .stripe{display:flex;height:4px;width:72px;margin-bottom:16px}header .stripe i{flex:1}
+main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:28px;max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font:italic 700 24px/1.1 "Playfair Display",Georgia,serif;margin:0 0 10px}
+.note{color:var(--muted);font-size:14px;margin:8px 0 0}
+
+/* phone */
+.phone{background:var(--green);border-radius:34px;padding:10px;box-shadow:0 18px 40px rgb(0 0 0/.18)}
+.screen{border-radius:26px;overflow:hidden;display:flex;flex-direction:column;height:min(78vh,720px);min-height:520px;background:var(--wall)}
+.top{display:flex;gap:10px;align-items:center;padding:12px 14px;background:var(--green2);color:#fff}
+.av{width:40px;height:40px;border-radius:50%;background:var(--tomato);display:grid;place-items:center;font:italic 700 20px "Playfair Display",Georgia,serif;flex:none}
+.top b{display:block;line-height:1.2}.top small{color:#cfdccf;font-size:13px}
+#chat{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px;
+background-image:radial-gradient(light-dark(rgb(0 0 0/.04),rgb(255 255 255/.03)) 1px,transparent 1px);background-size:18px 18px}
+.msg{display:flex;flex-direction:column;max-width:86%;animation:pop .18s ease-out}
+.msg.in{align-self:flex-start}.msg.out{align-self:flex-end}
+.b{padding:7px 10px 5px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px rgb(0 0 0/.08);font-size:15px}
+.in .b{background:var(--inb);border-top-left-radius:2px}.out .b{background:var(--outb);border-top-right-radius:2px}
+.b a{color:var(--btn)}
+.t{display:block;text-align:end;font-size:11px;color:var(--muted);margin-top:2px}
+.opts{display:grid;gap:4px;margin-top:4px}
+.opts button,.rows button{font:inherit;font-size:15px;background:var(--inb);color:var(--btn);border:0;border-radius:10px;padding:10px;min-height:44px;cursor:pointer;box-shadow:0 1px 1px rgb(0 0 0/.08)}
+.opts button:disabled,.rows button:disabled{color:var(--muted);cursor:default}
+.opts button.chosen{color:var(--ok);font-weight:600}
+.rows{display:none;background:var(--inb);border-radius:10px;margin-top:4px;overflow:hidden;box-shadow:0 1px 1px rgb(0 0 0/.08)}
+.rows.open{display:block}
+.rows button{display:block;width:100%;text-align:start;color:var(--ink);border-radius:0;box-shadow:none;border-top:1px solid var(--line)}
+.rows button:first-child{border-top:0}.rows small{display:block;color:var(--muted);font-size:13px}
+.typing{align-self:flex-start;background:var(--inb);border-radius:10px;padding:8px 12px;color:var(--muted);font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 0;scrollbar-width:none}
+.chips button{flex:none;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;min-height:36px;cursor:pointer}
+form{display:flex;gap:8px;padding:8px 10px 10px}
+form input{flex:1;font:inherit;font-size:16px;border:0;border-radius:99px;padding:10px 16px;background:var(--card);color:var(--ink)}
+form button{width:46px;height:46px;border-radius:50%;border:0;background:var(--tomato);color:#fff;font-size:18px;cursor:pointer;flex:none}
+:focus-visible{outline:3px solid var(--tomato);outline-offset:2px}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.msg{animation:none}}
+
+/* dashboard */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.reset{font:inherit;font-size:14px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:0}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+.empty{color:var(--muted);margin:0}
+.bk{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.bk:first-of-type{border-top:0}
+.bk b{display:block}.bk span{color:var(--muted);font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{font:inherit;font-size:14px;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.acts button.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--line)}
+.pill.confirmed{background:var(--ok);color:#fff}.pill.declined,.pill.cancelled{background:var(--tomato);color:#fff}
+.alert{border-left:3px solid var(--tomato);padding:6px 10px;margin:8px 0;white-space:pre-wrap;font-size:14px;background:var(--bg);border-radius:0 8px 8px 0}
+.try{margin:0;padding-left:20px}.try li{margin:4px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="stripe"><i style="background:#2f7a4a"></i><i style="background:#f4f1ea"></i><i style="background:#c8372d"></i></div>
+  <h1>Jerrado's WhatsApp assistant</h1>
+  <p>Chat as a guest in the phone, then act as the restaurant on the right. This runs the real bot, with the same questions and replies as the live version. It all happens in your browser: nothing is sent or saved.</p>
+</header>
+<main>
+  <section aria-label="Guest's phone">
+    <div class="phone"><div class="screen">
+      <div class="top"><div class="av">J</div><div><b>Jerrado's</b><small>Automated assistant</small></div></div>
+      <div id="chat" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form id="send"><input id="msg" autocomplete="off" placeholder="Type a message" aria-label="Message"><button aria-label="Send">➤</button></form>
+    </div></div>
+    <p class="note">Tap the suggestions above the keyboard, or type anything.</p>
+  </section>
+  <section aria-label="Restaurant dashboard">
+    <div class="panel">
+      <div class="head"><h2>Bookings</h2><button class="reset" id="reset">Start over</button></div>
+      <div id="bookings"></div>
+    </div>
+    <div class="panel"><h2>What the restaurant saved about you</h2><div id="patron"></div></div>
+    <div class="panel"><h2>Alerts to staff phones</h2><div id="alerts"><p class="empty">Booking requests and "talk to our team" requests appear here.</p></div></div>
+    <div class="panel"><h2>Things to try</h2><ol class="try">
+      <li>Say <b>hi</b> and tap <b>Join our VIP list</b>: answer the questions, and try a wrong email or date.</li>
+      <li>Tap <b>Book a table</b>, then press <b>Confirm</b> under Bookings to see what the guest receives.</li>
+      <li>Ask <b>"are you open on Sunday?"</b> or <b>"any promotions?"</b> for automatic replies.</li>
+      <li>Send <b>STOP</b>, <b>START</b> or <b>delete my data</b> at any point.</li>
+    </ol></div>
+  </section>
+</main>
+<script type="module">
+/*__ENGINE__*/
+{
+  const config = /*__CONFIG__*/;
+  const ME = '66811111111';
+  const STAFF = '66899999999';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const linkify = (s) => s.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  const clock = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, slow ? ms : 0));
+  const chat = $('chat');
+  let db, bot, n = 0, shown = Promise.resolve();
+
+  const toBottom = () => { chat.scrollTop = chat.scrollHeight; };
+  function bubble(dir, text, extra = '') {
+    const el = document.createElement('div');
+    el.className = `msg ${dir}`;
+    el.innerHTML = `<div class="b">${linkify(esc(text))}<span class="t">${clock()}</span></div>${extra}`;
+    chat.append(el);
+    toBottom();
+    return el;
+  }
+
+  // Messages the bot sends are drawn one after another with a short "typing" pause.
+  function show(text, opts, label) {
+    shown = shown.then(async () => {
+      const typing = document.createElement('div');
+      typing.className = 'typing';
+      typing.textContent = 'typing…';
+      chat.append(typing); toBottom();
+      await sleep(450);
+      typing.remove();
+      let extra = '';
+      if (opts && label) {
+        extra = `<div class="opts"><button data-toggle>☰ ${esc(label)}</button></div><div class="rows">${opts.map((o) => `<button data-id="${esc(o.id)}" data-title="${esc(o.title)}">${esc(o.title)}${o.description ? `<small>${esc(o.description)}</small>` : ''}</button>`).join('')}</div>`;
+      } else if (opts) {
+        extra = `<div class="opts">${opts.map((o) => `<button data-id="${esc(o.id)}" data-title="${esc(o.title)}">${esc(o.title)}</button>`).join('')}</div>`;
+      }
+      bubble('in', text, extra);
+    });
+  }
+  function alertStaff(text) {
+    const box = $('alerts');
+    if (box.querySelector('.empty')) box.innerHTML = '';
+    const el = document.createElement('div');
+    el.className = 'alert';
+    el.textContent = text;
+    box.prepend(el);
+  }
+  const reply = { messages: [{ id: 'demo' }] };
+  const wa = {
+    text: async (to, t) => { to === STAFF ? alertStaff(t) : show(t); return reply; },
+    buttons: async (to, t, b) => { show(t, b); return reply; },
+    list: async (to, t, label, rows) => { show(t, rows, label); return reply; },
+    template: async (to, name) => { show(`[template ${name}]`); return reply; },
+  };
+
+  function start() {
+    db = createDemoDb();
+    bot = createBot({ db, config, wa, staffNumbers: [STAFF], logger: { error: console.error, warn: console.warn } });
+    chat.innerHTML = '';
+    $('alerts').innerHTML = '<p class="empty">Booking requests and "talk to our team" requests appear here.</p>';
+    shown = Promise.resolve();
+    refresh();
+    bubble('in', 'Demo chat: say hi to start.');
+  }
+
+  async function sendIn(msg, label) {
+    bubble('out', label);
+    await bot.handleInbound({ from: ME, profileName: 'Guest', wamid: `in.${n++}`, ...msg });
+    await shown;
+    refresh();
+  }
+
+  chat.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const msg = b.closest('.msg');
+    if (b.hasAttribute('data-toggle')) { msg.querySelector('.rows').classList.toggle('open'); toBottom(); return; }
+    msg.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    b.classList.add('chosen');
+    sendIn({ replyId: b.dataset.id, replyTitle: b.dataset.title }, b.dataset.title);
+  });
+
+  $('send').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('msg').value.trim();
+    if (!text) return;
+    $('msg').value = '';
+    sendIn({ text }, text);
+  });
+
+  const chips = ['Hi', 'Are you open on Sunday?', 'Any promotions?', 'Book a table', 'Show my details', 'STOP', 'START', 'Delete my data', 'Help'];
+  $('chips').innerHTML = chips.map((c) => `<button type="button">${esc(c)}</button>`).join('');
+  $('chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const text = b.textContent === 'Show my details' ? 'My details' : b.textContent;
+    sendIn({ text }, text);
+  });
+
+  function refresh() {
+    const p = db.patrons.get(ME);
+    $('patron').innerHTML = !p ? '<p class="empty">Nothing yet. Say hi in the chat.</p>' : `<dl>
+      <dt>WhatsApp</dt><dd>+${esc(p.wa_id)} <span class="note">(sample number)</span></dd>
+      <dt>Name</dt><dd>${esc(p.name || '—')}</dd>
+      <dt>Contact number</dt><dd>${esc(p.phone || '—')}</dd>
+      <dt>Email</dt><dd>${esc(p.email || '—')}</dd>
+      <dt>Birthday</dt><dd>${esc(p.dob ? formatDob(p.dob) : '—')}</dd>
+      <dt>Privacy consent</dt><dd>${p.privacy_consent_at ? 'Yes' : 'No'}</dd>
+      <dt>Promotions</dt><dd>${p.marketing_opt_in ? 'Subscribed' : 'Not subscribed'}</dd>
+      <dt>VIP member</dt><dd>${p.registered_at ? 'Yes' : 'No'}</dd>
+      ${p.human_until && p.human_until > new Date().toISOString() ? '<dt>Bot</dt><dd>Paused: waiting for the team (type Help to resume)</dd>' : ''}
+    </dl>`;
+    const bks = [...db.bookings].reverse();
+    $('bookings').innerHTML = !bks.length ? '<p class="empty">No bookings yet. Book a table in the chat.</p>' : bks.map((b) => `<div class="bk">
+      <div><b>${esc(formatDate(b.date))} at ${esc(b.time)} · ${esc(b.party_size)} guests</b><span>${esc(b.name)}${b.notes ? ` · ${esc(b.notes)}` : ''}</span></div>
+      <div class="acts">${b.status === 'pending'
+        ? `<button class="yes" data-b="${b.id}" data-s="confirmed">Confirm</button><button data-b="${b.id}" data-s="declined">Decline</button>`
+        : `<span class="pill ${esc(b.status)}">${esc(b.status)}</span>`}</div></div>`).join('');
+  }
+
+  $('bookings').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-b]');
+    if (!b) return;
+    await bot.setBookingStatus(Number(b.dataset.b), b.dataset.s);
+    await shown;
+    refresh();
+  });
+  $('reset').addEventListener('click', start);
+
+  start();
+}
+</script>
+</body>
+</html>

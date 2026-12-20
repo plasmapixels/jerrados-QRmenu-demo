@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jerrado's WhatsApp bot demo</title>
+<meta name="claude:search" content="A working demo of a restaurant's WhatsApp assistant. Chat with the bot as a guest in a phone-style chat: tap menu options, join the VIP list, book a table, ask about opening hours, unsubscribe or delete your data. Beside it, a small restaurant dashboard shows saved guest details, booking requests with Confirm and Decline buttons, and staff alerts. Deep green and tomato red, like a chatbot simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ea,#121a15);--card:light-dark(#fffdf8,#1b261f);--ink:light-dark(#1d1d1b,#ecebe5);--muted:light-dark(#6b6b63,#a3aaa2);
+--line:light-dark(#e4dfd3,#2e3b32);--green:#1c2b22;--green2:#2c4234;--tomato:#c8372d;--ok:light-dark(#2f7a4a,#6fc38f);
+--wall:light-dark(#ece5d8,#0f1512);--inb:light-dark(#ffffff,#1f2a23);--outb:light-dark(#dcefd9,#24452f);--btn:light-dark(#1f6f8b,#7cc4dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Thai",sans-serif;overflow-x:clip}
+header{background:var(--green);color:#f4f1ea;padding:28px max(5vw,16px) 26px}
+header h1{font:italic 700 clamp(30px,5vw,46px)/1.05 "Playfair Display",Georgia,serif;margin:0 0 8px}
+header p{margin:0;max-width:66ch;color:#cfdccf}
+header .stripe{display:flex;height:4px;width:72px;margin-bottom:16px}header .stripe i{flex:1}
+main{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:28px;max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font:italic 700 24px/1.1 "Playfair Display",Georgia,serif;margin:0 0 10px}
+.note{color:var(--muted);font-size:14px;margin:8px 0 0}
+
+/* phone */
+.phone{background:var(--green);border-radius:34px;padding:10px;box-shadow:0 18px 40px rgb(0 0 0/.18)}
+.screen{border-radius:26px;overflow:hidden;display:flex;flex-direction:column;height:min(78vh,720px);min-height:520px;background:var(--wall)}
+.top{display:flex;gap:10px;align-items:center;padding:12px 14px;background:var(--green2);color:#fff}
+.av{width:40px;height:40px;border-radius:50%;background:var(--tomato);display:grid;place-items:center;font:italic 700 20px "Playfair Display",Georgia,serif;flex:none}
+.top b{display:block;line-height:1.2}.top small{color:#cfdccf;font-size:13px}
+#chat{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px;
+background-image:radial-gradient(light-dark(rgb(0 0 0/.04),rgb(255 255 255/.03)) 1px,transparent 1px);background-size:18px 18px}
+.msg{display:flex;flex-direction:column;max-width:86%;animation:pop .18s ease-out}
+.msg.in{align-self:flex-start}.msg.out{align-self:flex-end}
+.b{padding:7px 10px 5px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px rgb(0 0 0/.08);font-size:15px}
+.in .b{background:var(--inb);border-top-left-radius:2px}.out .b{background:var(--outb);border-top-right-radius:2px}
+.b a{color:var(--btn)}
+.t{display:block;text-align:end;font-size:11px;color:var(--muted);margin-top:2px}
+.opts{display:grid;gap:4px;margin-top:4px}
+.opts button,.rows button{font:inherit;font-size:15px;background:var(--inb);color:var(--btn);border:0;border-radius:10px;padding:10px;min-height:44px;cursor:pointer;box-shadow:0 1px 1px rgb(0 0 0/.08)}
+.opts button:disabled,.rows button:disabled{color:var(--muted);cursor:default}
+.opts button.chosen{color:var(--ok);font-weight:600}
+.rows{display:none;background:var(--inb);border-radius:10px;margin-top:4px;overflow:hidden;box-shadow:0 1px 1px rgb(0 0 0/.08)}
+.rows.open{display:block}
+.rows button{display:block;width:100%;text-align:start;color:var(--ink);border-radius:0;box-shadow:none;border-top:1px solid var(--line)}
+.rows button:first-child{border-top:0}.rows small{display:block;color:var(--muted);font-size:13px}
+.typing{align-self:flex-start;background:var(--inb);border-radius:10px;padding:8px 12px;color:var(--muted);font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 0;scrollbar-width:none}
+.chips button{flex:none;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;min-height:36px;cursor:pointer}
+form{display:flex;gap:8px;padding:8px 10px 10px}
+form input{flex:1;font:inherit;font-size:16px;border:0;border-radius:99px;padding:10px 16px;background:var(--card);color:var(--ink)}
+form button{width:46px;height:46px;border-radius:50%;border:0;background:var(--tomato);color:#fff;font-size:18px;cursor:pointer;flex:none}
+:focus-visible{outline:3px solid var(--tomato);outline-offset:2px}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.msg{animation:none}}
+
+/* dashboard */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.reset{font:inherit;font-size:14px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:0}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+.empty{color:var(--muted);margin:0}
+.bk{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.bk:first-of-type{border-top:0}
+.bk b{display:block}.bk span{color:var(--muted);font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{font:inherit;font-size:14px;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.acts button.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--line)}
+.pill.confirmed{background:var(--ok);color:#fff}.pill.declined,.pill.cancelled{background:var(--tomato);color:#fff}
+.alert{border-left:3px solid var(--tomato);padding:6px 10px;margin:8px 0;white-space:pre-wrap;font-size:14px;background:var(--bg);border-radius:0 8px 8px 0}
+.try{margin:0;padding-left:20px}.try li{margin:4px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="stripe"><i style="background:#2f7a4a"></i><i style="background:#f4f1ea"></i><i style="background:#c8372d"></i></div>
+  <h1>Jerrado's WhatsApp assistant</h1>
+  <p>Chat as a guest in the phone, then act as the restaurant on the right. This runs the real bot, with the same questions and replies as the live version. It all happens in your browser: nothing is sent or saved.</p>
+</header>
+<main>
+  <section aria-label="Guest's phone">
+    <div class="phone"><div class="screen">
+      <div class="top"><div class="av">J</div><div><b>Jerrado's</b><small>Automated assistant</small></div></div>
+      <div id="chat" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form id="send"><input id="msg" autocomplete="off" placeholder="Type a message" aria-label="Message"><button aria-label="Send">➤</button></form>
+    </div></div>
+    <p class="note">Tap the suggestions above the keyboard, or type anything.</p>
+  </section>
+  <section aria-label="Restaurant dashboard">
+    <div class="panel">
+      <div class="head"><h2>Bookings</h2><button class="reset" id="reset">Start over</button></div>
+      <div id="bookings"></div>
+    </div>
+    <div class="panel"><h2>What the restaurant saved about you</h2><div id="patron"></div></div>
+    <div class="panel"><h2>Alerts to staff phones</h2><div id="alerts"><p class="empty">Booking requests and "talk to our team" requests appear here.</p></div></div>
+    <div class="panel"><h2>Things to try</h2><ol class="try">
+      <li>Say <b>hi</b> and tap <b>Join our VIP list</b>: answer the questions, and try a wrong email or date.</li>
+      <li>Tap <b>Book a table</b>, then press <b>Confirm</b> under Bookings to see what the guest receives.</li>
+      <li>Ask <b>"are you open on Sunday?"</b> or <b>"any promotions?"</b> for automatic replies.</li>
+      <li>Send <b>STOP</b>, <b>START</b> or <b>delete my data</b> at any point.</li>
+    </ol></div>
+  </section>
+</main>
+<script type="module">
+// ---- scripts/demo-db.js ----
+// A tiny in-memory stand-in for the SQLite database, covering only the statements the
+// conversation engine (src/bot.js) uses. It lets the browser demo run the real bot code.
+
+function createDemoDb() {
+  const patrons = new Map();
+  const bookings = [];
+  const messages = [];
+  const processed = new Set();
+  let nextBookingId = 1;
+  const none = { changes: 0 };
+
+  function prepare(sql) {
+    const s = sql.replace(/\s+/g, ' ').trim();
+    if (s.startsWith('SELECT * FROM patrons WHERE wa_id')) {
+      return { get: (id) => (patrons.has(id) ? { ...patrons.get(id) } : undefined) };
+    }
+    if (s.startsWith('UPDATE patrons SET')) {
+      const keys = [...s.matchAll(/(\w+) = \?/g)].map((m) => m[1]).filter((k) => k !== 'wa_id');
+      return {
+        run: (...a) => {
+          const p = patrons.get(a.at(-1));
+          if (!p) return none;
+          keys.forEach((k, i) => { p[k] = a[i]; });
+          return { changes: 1 };
+        },
+      };
+    }
+    if (s.startsWith('INSERT INTO patrons')) {
+      return {
+        run: (waId, profileName, createdAt, lastInbound) => {
+          const p = patrons.get(waId);
+          if (p) {
+            p.profile_name = profileName ?? p.profile_name;
+            p.last_inbound_at = lastInbound;
+          } else {
+            patrons.set(waId, {
+              wa_id: waId, profile_name: profileName, name: null, phone: null, email: null, dob: null, extra: '{}',
+              privacy_consent_at: null, marketing_opt_in: 0, opt_in_at: null, opt_out_at: null, registered_at: null,
+              created_at: createdAt, last_inbound_at: lastInbound, state: null, draft: null, human_until: null, last_birthday_year: null,
+            });
+          }
+          return { changes: 1 };
+        },
+      };
+    }
+    if (s.startsWith('INSERT OR IGNORE INTO processed')) {
+      return { run: (id) => (processed.has(id) ? none : (processed.add(id), { changes: 1 })) };
+    }
+    if (s.startsWith('INSERT INTO messages')) {
+      return { run: (wa_id, direction, body) => { messages.push({ wa_id, direction, body }); return { changes: 1 }; } };
+    }
+    if (s.startsWith('INSERT INTO bookings')) {
+      return {
+        run: (wa_id, date, time, party_size, name, notes, extra, created_at) => {
+          const id = nextBookingId++;
+          bookings.push({ id, wa_id, date, time, party_size, name, notes, extra, status: 'pending', created_at, updated_at: null });
+          return { changes: 1, lastInsertRowid: id };
+        },
+      };
+    }
+    if (s.startsWith('SELECT * FROM bookings WHERE id')) {
+      return { get: (id) => { const b = bookings.find((x) => x.id === id); return b && { ...b }; } };
+    }
+    if (s.startsWith('UPDATE bookings SET status')) {
+      return {
+        run: (status, updatedAt, id) => {
+          const b = bookings.find((x) => x.id === id);
+          if (!b) return none;
+          Object.assign(b, { status, updated_at: updatedAt });
+          return { changes: 1 };
+        },
+      };
+    }
+    const del = s.match(/^DELETE FROM (\w+) WHERE wa_id = \?$/);
+    if (del) {
+      return {
+        run: (id) => {
+          if (del[1] === 'patrons') patrons.delete(id);
+          const list = { bookings, messages }[del[1]];
+          if (list) for (let i = list.length - 1; i >= 0; i--) if (list[i].wa_id === id) list.splice(i, 1);
+          return { changes: 1 };
+        },
+      };
+    }
+    if (s.startsWith('UPDATE messages SET') || s.startsWith('UPDATE broadcast_recipients')) return { run: () => none };
+    throw new Error(`Demo database does not support: ${s}`);
+  }
+
+  return { prepare, exec() {}, patrons, bookings, messages };
+}
+
+const nowIso = (d = new Date()) => d.toISOString();
+
+// ---- src/validators.js ----
+// Parsing and validation of patrons' answers. Dates are ISO strings (YYYY-MM-DD)
+// in the restaurant's own time zone, so "today" means today in Bangkok, not on the server.
+
+const MONTHS = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4,
+  may: 5, jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9,
+  september: 9, oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12,
+};
+
+function localToday(timeZone, now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/** Minutes since local midnight in the given time zone. */
+function localMinutesNow(timeZone, now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  const get = (t) => Number(parts.find((p) => p.type === t).value);
+  return get('hour') * 60 + get('minute');
+}
+
+function isoFromParts(y, m, d) {
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return dt.toISOString().slice(0, 10);
+}
+
+function addDays(iso, n) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function daysBetween(fromIso, toIso) {
+  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86400000);
+}
+
+function weekday(iso) {
+  return new Date(`${iso}T00:00:00Z`).getUTCDay(); // 0 = Sunday
+}
+
+function ageOn(dobIso, todayIso) {
+  const [by, bm, bd] = dobIso.split('-').map(Number);
+  const [ty, tm, td] = todayIso.split('-').map(Number);
+  return ty - by - (tm < bm || (tm === bm && td < bd) ? 1 : 0);
+}
+
+/**
+ * Accepts 25/12/1990, 25-12-1990, 25.12.1990, 1990-12-25, "25 Dec 1990", "Dec 25 1990",
+ * Thai Buddhist years (25/12/2533), "today", "tomorrow", and, when allowNoYear is set,
+ * "24/12" or "24 Dec" (the next such date). Returns an ISO date or null.
+ */
+function parseDate(input, { today, allowNoYear = false }) {
+  const s = String(input).trim().toLowerCase().replace(/,/g, ' ').replace(/\s+/g, ' ');
+  if (!s) return null;
+  if (s === 'today' || s === 'วันนี้') return today;
+  if (s === 'tomorrow' || s === 'พรุ่งนี้') return addDays(today, 1);
+
+  let d, mo, yStr, m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) {
+    [yStr, mo, d] = [m[1], +m[2], +m[3]];
+  } else if ((m = s.match(/^(\d{1,2})[/.\-](\d{1,2})(?:[/.\-](\d{2,4}))?$/))) {
+    [d, mo, yStr] = [+m[1], +m[2], m[3]];
+  } else if ((m = s.match(/^(\d{1,2})(?:st|nd|rd|th)? ([a-z]+)\.?(?: (\d{4}))?$/))) {
+    [d, mo, yStr] = [+m[1], MONTHS[m[2]], m[3]];
+  } else if ((m = s.match(/^([a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?(?: (\d{4}))?$/))) {
+    [mo, d, yStr] = [MONTHS[m[1]], +m[2], m[3]];
+  } else {
+    return null;
+  }
+  if (!mo) return null;
+
+  if (yStr === undefined) {
+    if (!allowNoYear) return null;
+    const year = Number(today.slice(0, 4));
+    const thisYear = isoFromParts(year, mo, d);
+    if (!thisYear) return isoFromParts(year + 1, mo, d); // e.g. 29/02 in a non-leap year
+    return thisYear >= today ? thisYear : isoFromParts(year + 1, mo, d);
+  }
+  if (yStr.length !== 4) return null; // two-digit years are ambiguous
+  let y = Number(yStr);
+  if (y > 2400) y -= 543; // Thai Buddhist Era
+  return isoFromParts(y, mo, d);
+}
+
+/** Accepts 19:30, 19.30, 1930, 7:30pm, 7pm. Returns "HH:MM" or null. */
+function parseTime(input) {
+  const s = String(input).trim().toLowerCase().replace(/\s+/g, '');
+  const m = s.match(/^(\d{1,2})(?:[:.]?(\d{2}))?(am|pm)?$/);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = m[2] ? Number(m[2]) : 0;
+  if (m[3]) {
+    if (h < 1 || h > 12) return null;
+    if (m[3] === 'pm' && h !== 12) h += 12;
+    if (m[3] === 'am' && h === 12) h = 0;
+  } else if (!m[2] && s.length > 2) {
+    return null;
+  }
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+}
+
+function timeToMinutes(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function normalizeEmail(input) {
+  const s = String(input).trim().toLowerCase();
+  if (s.length > 254) return null;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) ? s : null;
+}
+
+/** Returns an E.164 number like +66812345678, or null. Local numbers starting with 0 get the default country code. */
+function normalizePhone(input, defaultCountryCode) {
+  let s = String(input).trim().replace(/[\s\-().]/g, '');
+  if (s.startsWith('00')) s = `+${s.slice(2)}`;
+  if (/^0\d{8,10}$/.test(s) && defaultCountryCode) s = `+${defaultCountryCode}${s.slice(1)}`;
+  if (/^\d{10,15}$/.test(s)) s = `+${s}`;
+  return /^\+[1-9]\d{7,14}$/.test(s) ? s : null;
+}
+
+// Dates are calendar dates, so they are formatted in UTC to avoid shifting the day.
+function formatDate(iso) {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(`${iso}T00:00:00Z`));
+}
+
+function formatDob(iso) {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(`${iso}T00:00:00Z`));
+}
+
+// ---- src/bot.js ----
+// The conversation engine: global commands, the main menu, keyword auto-replies
+// and the question flows defined in config/bot.json.
+
+
+
+const YES = new Set(['yes', 'y', 'yeah', 'yep', 'ok', 'okay', 'sure', 'agree', 'i agree', 'ใช่', 'ตกลง']);
+const NO = new Set(['no', 'n', 'nope', 'no thanks', 'ไม่', 'ไม่ใช่']);
+const PATRON_COLUMNS = ['name', 'phone', 'email', 'dob'];
+const BOOKING_COLUMNS = ['date', 'time', 'party_size', 'name', 'notes'];
+
+const normalize = (s) => String(s ?? '').trim().toLowerCase().replace(/[!?.,]+$/g, '').replace(/\s+/g, ' ');
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function fill(template, vars) {
+  return String(template ?? '').replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k] ?? '') : m));
+}
+
+function createBot({ db, config, wa, staffNumbers = [], clock = () => new Date(), logger = console }) {
+  const cfg = config;
+  const M = cfg.messages;
+  const tz = cfg.timezone;
+  const ts = () => nowIso(clock());
+  const today = () => localToday(tz, clock());
+
+  // ---------- storage helpers ----------
+  const getPatron = (waId) => db.prepare('SELECT * FROM patrons WHERE wa_id = ?').get(waId);
+
+  function setPatron(waId, fields) {
+    const keys = Object.keys(fields);
+    if (!keys.length) return;
+    db.prepare(`UPDATE patrons SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE wa_id = ?`)
+      .run(...keys.map((k) => fields[k]), waId);
+  }
+
+  function logMessage(waId, direction, body, wamid, status) {
+    db.prepare('INSERT INTO messages (wa_id, direction, body, wamid, status, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(waId, direction, body ?? '', wamid ?? null, status ?? null, ts());
+  }
+
+  // ---------- sending (never throws; failures are logged) ----------
+  async function deliver(to, summary, fn, { log = true } = {}) {
+    try {
+      const r = await fn();
+      if (log) logMessage(to, 'out', summary, r?.messages?.[0]?.id, 'sent');
+      return r;
+    } catch (e) {
+      logger.error(`[send to ${to}] ${e.message}`);
+      if (log) logMessage(to, 'out', summary, null, `failed: ${e.message}`);
+      return null;
+    }
+  }
+  const sendText = (to, text) => deliver(to, text, () => wa.text(to, text));
+  const sendButtons = (to, text, buttons) =>
+    deliver(to, `${text}\n${buttons.map((b) => `[${b.title}]`).join(' ')}`, () => wa.buttons(to, text, buttons));
+  const sendList = (to, text, label, rows) =>
+    deliver(to, `${text}\n${rows.map((r) => `• ${r.title}`).join('\n')}`, () => wa.list(to, text, label, rows));
+  /** Buttons for up to 3 choices, otherwise a list. */
+  const sendChoices = (to, text, rows, label) =>
+    (rows.length <= 3 ? sendButtons(to, text, rows) : sendList(to, text, label || M.menu_button || 'Choose', rows));
+
+  async function notifyStaff(text) {
+    for (const n of staffNumbers) await deliver(n, text, () => wa.text(n, text), { log: false });
+  }
+
+  // ---------- template variables ----------
+  function vars(p, extra = {}) {
+    return {
+      business_name: cfg.business_name,
+      privacy_url: cfg.privacy_url ?? '',
+      food_menu_url: cfg.food_menu_url ?? '',
+      profile_name: p?.profile_name || 'there',
+      name: p?.name || p?.profile_name || 'there',
+      phone: p?.phone || (p ? `+${p.wa_id}` : ''),
+      email: p?.email || '—',
+      dob_display: p?.dob ? formatDob(p.dob) : '—',
+      marketing: p?.marketing_opt_in ? 'Subscribed' : 'Not subscribed',
+      ...extra,
+    };
+  }
+  function answerVars(answers) {
+    const out = {};
+    for (const [k, v] of Object.entries(answers)) {
+      out[k] = v ?? '—';
+      if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) out[`${k}_display`] = formatDate(v);
+    }
+    return out;
+  }
+
+  const isCommand = (norm, kind) => (cfg.commands[kind] || []).some((w) => normalize(w) === norm);
+
+  // ---------- entry point ----------
+  async function handleInbound({ from, profileName, wamid, text, replyId, replyTitle, unsupported }) {
+    if (wamid) {
+      const r = db.prepare('INSERT OR IGNORE INTO processed (wamid, at) VALUES (?, ?)').run(wamid, ts());
+      if (r.changes === 0) return; // WhatsApp re-sent a message we already handled
+    }
+    const isNew = !getPatron(from);
+    db.prepare(`INSERT INTO patrons (wa_id, profile_name, created_at, last_inbound_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT(wa_id) DO UPDATE SET profile_name = COALESCE(excluded.profile_name, patrons.profile_name),
+                last_inbound_at = excluded.last_inbound_at`).run(from, profileName ?? null, ts(), ts());
+    const raw = String(text ?? replyTitle ?? '').trim();
+    logMessage(from, 'in', unsupported ? `[${unsupported}]` : raw, wamid, 'received');
+    if (wamid) wa.markRead?.(wamid)?.catch?.(() => {});
+
+    const p = getPatron(from);
+    const norm = normalize(raw);
+
+    // Commands that work everywhere, even mid-flow.
+    if (isCommand(norm, 'stop') || replyId === 'act:stop') return optOut(p);
+    if (isCommand(norm, 'start') || replyId === 'act:start') return optIn(p);
+    if (isCommand(norm, 'delete') || replyId === 'act:delete') return askDelete(p);
+
+    // While a team member is handling the chat, the bot stays quiet unless asked back.
+    if (p.human_until && p.human_until > ts()) {
+      if (!isCommand(norm, 'menu')) return;
+      setPatron(from, { human_until: null });
+      return showMenu(p, M.welcome_back);
+    }
+
+    if (p.state === 'confirm_delete') {
+      setPatron(from, { state: null });
+      if (replyId === 'del:yes' || YES.has(norm)) return deleteAll(p);
+      return sendText(from, M.delete_kept);
+    }
+
+    if (p.state?.startsWith('flow:')) {
+      if (isCommand(norm, 'cancel') || isCommand(norm, 'menu')) {
+        setPatron(from, { state: null, draft: null });
+        await sendText(from, M.cancelled);
+        return showMenu(p, M.welcome_back);
+      }
+      return handleStep(p, raw, replyId);
+    }
+
+    if (replyId?.startsWith('menu:')) {
+      const item = cfg.menu.items.find((i) => i.id === replyId.slice(5));
+      if (item) return runAction(p, item.action);
+    }
+    if (replyId?.startsWith('act:')) return runAction(p, replyId.slice(4));
+
+    if (isNew) return showMenu(p, M.welcome);
+    if (isCommand(norm, 'menu') || isCommand(norm, 'cancel')) return showMenu(p, M.welcome_back);
+    if (unsupported) return showMenu(p, M.unsupported_type);
+
+    const byTitle = cfg.menu.items.find((i) => normalize(i.title) === norm);
+    if (byTitle) return runAction(p, byTitle.action);
+    const keyword = matchKeyword(norm);
+    if (keyword) return runAction(p, keyword.action);
+    return showMenu(p, M.fallback);
+  }
+
+  function matchKeyword(norm) {
+    for (const k of cfg.keywords || []) {
+      for (const w of k.match) {
+        const word = normalize(w);
+        // Latin words must match as whole words ("open" not inside "reopen"); Thai has no spaces, so match anywhere.
+        const hit = /^[\x00-\x7F]+$/.test(word) ? new RegExp(`(^|[^a-z0-9])${escapeRe(word)}([^a-z0-9]|$)`).test(norm) : norm.includes(word);
+        if (hit) return k;
+      }
+    }
+    return null;
+  }
+
+  function showMenu(p, intro) {
+    const rows = cfg.menu.items.map((i) => ({ id: `menu:${i.id}`, title: i.title, description: i.description }));
+    return sendList(p.wa_id, fill(intro, vars(p)), cfg.menu.button || M.menu_button || 'Options', rows);
+  }
+
+  async function runAction(p, action) {
+    const [kind, arg] = action.split(/:(.*)/s);
+    switch (kind) {
+      case 'flow': return startFlow(p, arg);
+      case 'reply': {
+        const t = cfg.replies?.[arg];
+        if (!t) return showMenu(p, M.fallback);
+        return sendText(p.wa_id, fill(t, vars(p)) + (M.more_hint || ''));
+      }
+      case 'handoff': {
+        const until = new Date(clock().getTime() + (cfg.handoff_hours ?? 2) * 3600_000);
+        setPatron(p.wa_id, { human_until: nowIso(until), state: null, draft: null });
+        await sendText(p.wa_id, fill(M.handoff, vars(p)));
+        return notifyStaff(fill(M.staff_handoff_alert, vars(p)));
+      }
+      case 'my_details': {
+        if (!p.registered_at) {
+          return sendButtons(p.wa_id, fill(M.not_registered, vars(p)), [{ id: 'act:flow:register', title: M.join_button || 'Join now' }]);
+        }
+        return sendButtons(p.wa_id, fill(M.my_details, vars(p)), [
+          { id: 'act:flow:register', title: M.update_button || 'Update details' },
+          { id: p.marketing_opt_in ? 'act:stop' : 'act:start', title: p.marketing_opt_in ? 'Stop promotions' : 'Get promotions' },
+          { id: 'act:delete', title: M.delete_button || 'Delete my data' },
+        ]);
+      }
+      default:
+        logger.warn(`Unknown action "${action}"`);
+        return showMenu(p, M.fallback);
+    }
+  }
+
+  // ---------- consent and data rights ----------
+  function optOut(p) {
+    setPatron(p.wa_id, { marketing_opt_in: 0, opt_out_at: ts() });
+    return sendText(p.wa_id, fill(M.opted_out, vars(p)));
+  }
+  function optIn(p) {
+    setPatron(p.wa_id, { marketing_opt_in: 1, opt_in_at: ts(), opt_out_at: null });
+    return sendText(p.wa_id, fill(M.opted_in, vars(p)));
+  }
+  function askDelete(p) {
+    setPatron(p.wa_id, { state: 'confirm_delete', draft: null });
+    return sendButtons(p.wa_id, fill(M.delete_confirm, vars(p)), [
+      { id: 'del:yes', title: M.delete_yes || 'Yes, delete' },
+      { id: 'del:no', title: M.delete_no || 'No, keep' },
+    ]);
+  }
+  async function deleteAll(p) {
+    erasePatron(p.wa_id);
+    // Not logged, so nothing about them is written back after the deletion.
+    await deliver(p.wa_id, '', () => wa.text(p.wa_id, fill(M.deleted, vars(null))), { log: false });
+  }
+  function erasePatron(waId) {
+    db.exec('BEGIN');
+    try {
+      db.prepare('DELETE FROM messages WHERE wa_id = ?').run(waId);
+      db.prepare('DELETE FROM broadcast_recipients WHERE wa_id = ?').run(waId);
+      db.prepare('DELETE FROM bookings WHERE wa_id = ?').run(waId);
+      db.prepare('DELETE FROM patrons WHERE wa_id = ?').run(waId);
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
+  // ---------- question flows ----------
+  async function startFlow(p, name) {
+    const flow = cfg.flows?.[name];
+    if (!flow) return showMenu(p, M.fallback);
+    setPatron(p.wa_id, { state: `flow:${name}:0`, draft: '{}', human_until: null });
+    if (flow.intro) await sendText(p.wa_id, fill(flow.intro, vars(p)));
+    return advance(getPatron(p.wa_id), name, 0, {});
+  }
+
+  /** Asks the next unanswered question from index on, or finishes the flow. */
+  async function advance(p, name, index, answers) {
+    const flow = cfg.flows[name];
+    for (let i = index; i < flow.steps.length; i++) {
+      const step = flow.steps[i];
+      const known = step.prefill_from_patron && p[step.prefill_from_patron];
+      if (known) { answers[step.key] = known; continue; }
+      if (step.type === 'time' && availableSlots(step, answers).length === 0) {
+        // Nothing left that day: go back and ask for another date.
+        const back = flow.steps.findIndex((s) => s.key === step.date_key);
+        if (back > -1) {
+          delete answers[step.date_key];
+          setPatron(p.wa_id, { state: `flow:${name}:${back}`, draft: JSON.stringify(answers) });
+          return ask(p, flow.steps[back], answers, step.no_slots_error);
+        }
+      }
+      setPatron(p.wa_id, { state: `flow:${name}:${i}`, draft: JSON.stringify(answers) });
+      return ask(p, step, answers);
+    }
+    return finish(p, name, answers);
+  }
+
+  function availableSlots(step, answers) {
+    const date = step.date_key ? answers[step.date_key] : null;
+    if (date !== today()) return step.slots.map((t, i) => ({ t, i }));
+    const earliest = localMinutesNow(tz, clock()) + (step.min_notice_minutes ?? 0);
+    return step.slots.map((t, i) => ({ t, i })).filter(({ t }) => timeToMinutes(t) >= earliest);
+  }
+
+  function ask(p, step, answers, lead) {
+    const text = (lead ? `${fill(lead, vars(p))}\n\n` : '') + fill(step.prompt, vars(p, answerVars(answers)));
+    const skip = step.optional ? [{ id: 'opt:skip', title: M.skip_button || 'Skip' }] : [];
+    switch (step.type) {
+      case 'consent':
+        return sendButtons(p.wa_id, text, [{ id: 'opt:yes', title: step.yes || 'Yes' }, { id: 'opt:no', title: step.no || 'No' }]);
+      case 'choice':
+        return sendChoices(p.wa_id, text, [...step.options.map((o, i) => ({ id: `opt:${i}`, title: String(o) })), ...skip].slice(0, 10), step.list_button);
+      case 'time':
+        return sendChoices(p.wa_id, text, [...availableSlots(step, answers).map(({ t, i }) => ({ id: `opt:${i}`, title: t })), ...skip].slice(0, 10), step.list_button);
+      case 'phone':
+        return sendButtons(p.wa_id, text, [{ id: 'opt:wa', title: step.use_whatsapp_button || 'Use this number' }, ...skip]);
+      default:
+        return skip.length ? sendButtons(p.wa_id, text, skip) : sendText(p.wa_id, text);
+    }
+  }
+
+  async function handleStep(p, raw, replyId) {
+    const [, name, idx] = p.state.split(':');
+    const flow = cfg.flows?.[name];
+    const step = flow?.steps[Number(idx)];
+    if (!step) {
+      setPatron(p.wa_id, { state: null, draft: null });
+      return showMenu(p, M.welcome_back);
+    }
+    let answers;
+    try { answers = JSON.parse(p.draft || '{}'); } catch { answers = {}; }
+
+    const r = parseAnswer(p, step, raw, replyId, answers);
+    if (r.abort) {
+      setPatron(p.wa_id, { state: null, draft: null });
+      return sendText(p.wa_id, fill(r.abort, vars(p)));
+    }
+    if (!r.ok) return ask(p, step, answers, r.error);
+    answers[step.key] = r.value;
+    return advance(p, name, Number(idx) + 1, answers);
+  }
+
+  function parseAnswer(p, step, raw, replyId, answers) {
+    const norm = normalize(raw);
+    const err = (e) => ({ ok: false, error: e || step.error || M.choose_option || 'Please try again.' });
+    if (step.optional && (replyId === 'opt:skip' || norm === normalize(M.skip_button || 'skip') || norm === 'skip')) {
+      return { ok: true, value: null };
+    }
+    const pick = (options) => { // by button id, by typed title, or by typed number
+      const byId = replyId?.startsWith('opt:') ? options.find((o) => `opt:${o.i}` === replyId) : null;
+      if (byId) return byId;
+      const byTitle = options.find((o) => normalize(o.t) === norm);
+      if (byTitle) return byTitle;
+      return /^\d+$/.test(norm) && Number(norm) >= 1 && Number(norm) <= options.length ? options[Number(norm) - 1] : null;
+    };
+
+    switch (step.type) {
+      case 'consent': {
+        if (replyId === 'opt:yes' || YES.has(norm) || norm === normalize(step.yes)) return { ok: true, value: 'yes' };
+        if (replyId === 'opt:no' || NO.has(norm) || norm === normalize(step.no)) {
+          return step.required ? { abort: step.decline_message || M.cancelled } : { ok: true, value: 'no' };
+        }
+        return err(M.choose_option);
+      }
+      case 'choice': {
+        const o = pick(step.options.map((t, i) => ({ t: String(t), i })));
+        return o ? { ok: true, value: o.t } : err();
+      }
+      case 'time': {
+        const slots = availableSlots(step, answers);
+        const typed = parseTime(raw);
+        const o = pick(slots) || slots.find((s) => s.t === typed);
+        return o ? { ok: true, value: o.t } : err();
+      }
+      case 'phone': {
+        if (replyId === 'opt:wa') return { ok: true, value: `+${p.wa_id}` };
+        const v = normalizePhone(raw, cfg.default_country_code);
+        return v ? { ok: true, value: v } : err();
+      }
+      case 'email': {
+        const v = normalizeEmail(raw);
+        return v ? { ok: true, value: v } : err();
+      }
+      case 'number': {
+        if (!/^\d{1,6}$/.test(norm)) return err();
+        const n = Number(norm);
+        if ((step.min !== undefined && n < step.min) || (step.max !== undefined && n > step.max)) return err();
+        return { ok: true, value: n };
+      }
+      case 'date': {
+        const t = today();
+        const d = parseDate(raw, { today: t, allowNoYear: !step.past });
+        if (!d) return err();
+        if (step.past) {
+          if (d >= t) return err();
+          const age = ageOn(d, t);
+          if (age > 120) return err();
+          if (step.min_age && age < step.min_age) return { abort: step.min_age_error || step.error };
+        }
+        if (step.future) {
+          if (d < t) return err(step.past_error);
+          if (step.max_days_ahead !== undefined && daysBetween(t, d) > step.max_days_ahead) return err(step.too_far_error);
+          if ((step.closed_weekdays || []).includes(weekday(d))) return err(step.closed_error);
+          if ((step.closed_dates || []).includes(d)) return err(step.closed_error);
+        }
+        return { ok: true, value: d };
+      }
+      default: { // text
+        const v = raw.trim();
+        const min = step.min_length ?? 1;
+        if (v.length < min || (step.max_length && v.length > step.max_length)) return err();
+        return { ok: true, value: v };
+      }
+    }
+  }
+
+  async function finish(p, name, answers) {
+    const flow = cfg.flows[name];
+    setPatron(p.wa_id, { state: null, draft: null });
+    const steps = Object.fromEntries(flow.steps.map((s) => [s.key, s]));
+    let extraVars = {};
+
+    if (flow.save_to === 'patron') {
+      const fields = {};
+      const extra = JSON.parse(p.extra || '{}');
+      for (const [k, v] of Object.entries(answers)) {
+        const step = steps[k];
+        if (step?.type === 'consent' && step.purpose === 'privacy') {
+          if (v === 'yes') fields.privacy_consent_at = ts();
+        } else if (step?.type === 'consent' && step.purpose === 'marketing') {
+          Object.assign(fields, v === 'yes'
+            ? { marketing_opt_in: 1, opt_in_at: p.marketing_opt_in ? p.opt_in_at : ts(), opt_out_at: null }
+            : { marketing_opt_in: 0, opt_out_at: p.marketing_opt_in ? ts() : p.opt_out_at });
+        } else if (PATRON_COLUMNS.includes(k)) {
+          if (v !== null || k === 'email') fields[k] = v; // skipping email clears an old one
+        } else {
+          extra[k] = v;
+        }
+      }
+      fields.extra = JSON.stringify(extra);
+      fields.registered_at = p.registered_at || ts();
+      setPatron(p.wa_id, fields);
+    } else {
+      const extra = {};
+      for (const [k, v] of Object.entries(answers)) if (!BOOKING_COLUMNS.includes(k)) extra[k] = v;
+      const name_ = answers.name || p.name || p.profile_name || null;
+      const r = db.prepare(`INSERT INTO bookings (wa_id, date, time, party_size, name, notes, extra, created_at)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(p.wa_id, answers.date ?? null, answers.time ?? null, answers.party_size ?? null, name_, answers.notes ?? null, JSON.stringify(extra), ts());
+      extraVars = { id: Number(r.lastInsertRowid), name: name_ };
+    }
+
+    const fresh = getPatron(p.wa_id);
+    const v = vars(fresh, { ...answerVars(answers), ...extraVars });
+    await sendText(p.wa_id, fill(flow.done, v));
+    if (flow.save_to === 'booking') await notifyStaff(fill(M.staff_booking_alert, v));
+  }
+
+  // ---------- actions from the dashboard ----------
+  async function setBookingStatus(id, status) {
+    const b = db.prepare('SELECT * FROM bookings WHERE id = ?').get(id);
+    if (!b) return false;
+    db.prepare('UPDATE bookings SET status = ?, updated_at = ? WHERE id = ?').run(status, ts(), id);
+    const msg = { confirmed: M.booking_confirmed, declined: M.booking_declined, cancelled: M.booking_cancelled }[status];
+    if (msg) {
+      const p = getPatron(b.wa_id);
+      await sendText(b.wa_id, fill(msg, vars(p, { ...b, name: b.name || p?.name || 'there', date_display: formatDate(b.date), notes: b.notes || '—' })));
+    }
+    return true;
+  }
+
+  async function staffReply(waId, text) {
+    if (!getPatron(waId)) return null;
+    const until = new Date(clock().getTime() + (cfg.handoff_hours ?? 2) * 3600_000);
+    setPatron(waId, { human_until: nowIso(until) });
+    return sendText(waId, text);
+  }
+
+  function releaseToBot(waId) { setPatron(waId, { human_until: null }); }
+
+  /** Delivery receipts from WhatsApp (sent, delivered, read, failed). */
+  function handleStatus(s) {
+    const error = s.errors?.[0];
+    const status = error ? `failed: ${error.title || error.message || error.code}` : s.status;
+    db.prepare('UPDATE messages SET status = ? WHERE wamid = ?').run(status, s.id);
+    db.prepare('UPDATE broadcast_recipients SET status = ?, error = COALESCE(?, error) WHERE wamid = ?')
+      .run(error ? 'failed' : s.status, error ? (error.title || String(error.code)) : null, s.id);
+    // 131050: the person turned off marketing messages from this business in WhatsApp itself.
+    if (error?.code === 131050 && s.recipient_id) {
+      setPatron(s.recipient_id, { marketing_opt_in: 0, opt_out_at: ts() });
+    }
+  }
+
+  return { handleInbound, handleStatus, setBookingStatus, staffReply, releaseToBot, erasePatron, vars };
+}
+
+{
+  const config = {"business_name":"Jerrado's","timezone":"Asia/Bangkok","default_country_code":"66","privacy_url":"https://example.com/privacy","food_menu_url":"https://plasmapixels.github.io/jerrados-QRmenu-demo/","handoff_hours":2,"commands":{"menu":["hi","hello","hey","help","options","main menu","start over","สวัสดี","เมนูหลัก"],"cancel":["cancel","exit","quit","ยกเลิก"],"stop":["stop","unsubscribe","stop promotions","หยุด"],"start":["start","subscribe","resume promotions"],"delete":["delete my data","delete me","ลบข้อมูล"]},"messages":{"welcome":"Ciao {profile_name}! 👋 Welcome to {business_name}. How can we help you today?","welcome_back":"Ciao {name}! What can we do for you?","menu_button":"See options","fallback":"Sorry, I didn't catch that. Here's what I can help with:","unsupported_type":"Sorry, I can only read text messages. Here's what I can help with:","more_hint":"\n\nType HELP to see all options.","cancelled":"No problem, I've stopped that. Nothing was saved.","skip_button":"Skip","choose_option":"Please tap one of the options below.","opted_out":"You're unsubscribed from our promotions. You'll still get replies about your bookings. Reply START any time to subscribe again.","opted_in":"You're subscribed to our promotions 🎉 Reply STOP any time to unsubscribe.","delete_confirm":"This permanently deletes your details, bookings and chat history with {business_name}. Are you sure?","delete_yes":"Yes, delete","delete_no":"No, keep","deleted":"Done. We've deleted everything we held about you. If you message us again we'll start fresh.","delete_kept":"OK, nothing was deleted.","handoff":"Thanks! Someone from our team will reply here shortly. Type HELP to go back to the automatic assistant.","not_registered":"You haven't joined our VIP list yet. It takes about a minute and gets you our promotions and a birthday treat.","join_button":"Join now","my_details":"Here's what we have for you:\n\nName: {name}\nPhone: {phone}\nEmail: {email}\nBirthday: {dob_display}\nPromotions: {marketing}","update_button":"Update details","delete_button":"Delete my data","staff_handoff_alert":"🙋 {name} ({phone}) wants to talk to the team. Reply from the dashboard.","staff_booking_alert":"📅 New booking request #{id}\n{name}, {party_size} guests\n{date_display} at {time}\nNotes: {notes}\nPhone: {phone}","booking_confirmed":"✅ Confirmed! Your table for {party_size} on {date_display} at {time} is booked. See you soon at {business_name}!","booking_declined":"Sorry {name}, we can't take your booking for {date_display} at {time}. Type HELP and choose Talk to our team, and we'll find another time.","booking_cancelled":"Your booking for {date_display} at {time} has been cancelled. Type HELP to make a new one."},"menu":{"button":"See options","items":[{"id":"register","title":"Join our VIP list","description":"Promotions and a birthday treat","action":"flow:register"},{"id":"book","title":"Book a table","description":"Takes under a minute","action":"flow:booking"},{"id":"promos","title":"Current promotions","action":"reply:promotions"},{"id":"food","title":"See our menu","action":"reply:food_menu"},{"id":"hours","title":"Hours & location","action":"reply:hours"},{"id":"me","title":"My details","description":"See, update or delete","action":"my_details"},{"id":"staff","title":"Talk to our team","action":"handoff"}]},"replies":{"promotions":"🍕 This week at {business_name}:\n\n• Monday to Thursday: 2-for-1 pizzas after 9pm\n• Weekend brunch from 11am\n\nWant these in your inbox? Join our VIP list from the options.","food_menu":"Here's our full menu, with photos: {food_menu_url}","hours":"🕚 Open daily 11:00 to 23:00 (kitchen closes 22:30).\n📍 123 Example Road, Bangkok\nMap: https://maps.google.com/?q=Bangkok"},"keywords":[{"match":["hours","opening","open","close","closing","where","address","location","directions","map","เปิด","ที่อยู่"],"action":"reply:hours"},{"match":["promo","promos","promotion","promotions","deal","deals","offer","discount","โปรโมชั่น"],"action":"reply:promotions"},{"match":["menu","food","pizza","pasta","prices","เมนู"],"action":"reply:food_menu"},{"match":["book","booking","reserve","reservation","table","จอง"],"action":"flow:booking"},{"match":["join","vip","member","membership","sign up","register"],"action":"flow:register"},{"match":["staff","human","person","manager","call me","speak to someone"],"action":"handoff"}],"flows":{"register":{"save_to":"patron","intro":"Great! It takes about a minute. Type CANCEL any time to stop.","steps":[{"key":"privacy","type":"consent","purpose":"privacy","required":true,"prompt":"To join, we'll keep your name, phone number, email and birthday to run our VIP list and your bookings. Privacy notice: {privacy_url}\n\nDo you agree?","yes":"I agree","no":"No thanks","decline_message":"No problem, we haven't saved anything. You can still book a table any time. Type HELP for options."},{"key":"name","type":"text","min_length":2,"max_length":80,"prompt":"What's your full name?","error":"Please send your full name (2 to 80 characters)."},{"key":"phone","type":"phone","prompt":"What's the best number to reach you? Tap below to use this WhatsApp number, or type another.","use_whatsapp_button":"Use this number","error":"That doesn't look like a phone number. Try again with the country code, e.g. +66 81 234 5678, or tap the button."},{"key":"email","type":"email","optional":true,"prompt":"What's your email address? (or tap Skip)","error":"That doesn't look like an email address. Try again, or tap Skip."},{"key":"dob","type":"date","past":true,"min_age":18,"prompt":"When's your birthday? We'll send you a treat 🎂\nPlease use DD/MM/YYYY, e.g. 25/12/1990.","error":"Please send your birthday as DD/MM/YYYY, e.g. 25/12/1990.","min_age_error":"Sorry, our VIP list is for guests aged 18 and over, so we haven't saved your details. You're still welcome to book a table: type HELP."},{"key":"marketing","type":"consent","purpose":"marketing","prompt":"Last one: may we send you promotions and event news on WhatsApp? Reply STOP any time to unsubscribe.","yes":"Yes please","no":"No thanks"}],"done":"Grazie {name}, you're all set! 🎉 Type HELP any time to book a table or see what's on."},"booking":{"save_to":"booking","intro":"Let's book your table. Type CANCEL any time to stop.","steps":[{"key":"date","type":"date","future":true,"max_days_ahead":60,"closed_weekdays":[],"prompt":"Which date? e.g. 24/12, today or tomorrow.","error":"Please send a date like 24/12, or type today or tomorrow.","past_error":"That date has already passed. Which date would you like?","too_far_error":"We take bookings up to 60 days ahead. Please pick an earlier date.","closed_error":"Sorry, we're closed that day. Please pick another date."},{"key":"time","type":"time","date_key":"date","min_notice_minutes":30,"slots":["12:00","13:00","18:00","18:30","19:00","19:30","20:00","20:30","21:00"],"prompt":"What time?","list_button":"Pick a time","error":"Please pick one of the times in the list.","no_slots_error":"Sorry, there are no more times left for that day. Which other date would you like?"},{"key":"party_size","type":"number","min":1,"max":20,"prompt":"How many guests?","error":"Please send a number from 1 to 20. For bigger groups, type HELP and choose Talk to our team."},{"key":"name","type":"text","min_length":2,"max_length":80,"prefill_from_patron":"name","prompt":"Which name should the booking be under?","error":"Please send a name (2 to 80 characters)."},{"key":"notes","type":"text","optional":true,"max_length":300,"prompt":"Any special requests? A birthday, high chair, allergies… or tap Skip.","error":"Please keep it under 300 characters, or tap Skip."}],"done":"Thanks {name}! We've got your request for {party_size} on {date_display} at {time}. We'll confirm here shortly."}},"birthday":{"enabled":false,"template":"birthday_treat","language":"en","params":["{name}"],"send_hour":10}};
+  const ME = '66811111111';
+  const STAFF = '66899999999';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const linkify = (s) => s.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  const clock = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, slow ? ms : 0));
+  const chat = $('chat');
+  let db, bot, n = 0, shown = Promise.resolve();
+
+  const toBottom = () => { chat.scrollTop = chat.scrollHeight; };
+  function bubble(dir, text, extra = '') {
+    const el = document.createElement('div');
+    el.className = `msg ${dir}`;
+    el.innerHTML = `<div class="b">${linkify(esc(text))}<span class="t">${clock()}</span></div>${extra}`;
+    chat.append(el);
+    toBottom();
+    return el;
+  }
+
+  // Messages the bot sends are drawn one after another with a short "typing" pause.
+  function show(text, opts, label) {
+    shown = shown.then(async () => {
+      const typing = document.createElement('div');
+      typing.className = 'typing';
+      typing.textContent = 'typing…';
+      chat.append(typing); toBottom();
+      await sleep(450);
+      typing.remove();
+      let extra = '';
+      if (opts && label) {
+        extra = `<div class="opts"><button data-toggle>☰ ${esc(label)}</button></div><div class="rows">${opts.map((o) => `<button data-id="${esc(o.id)}" data-title="${esc(o.title)}">${esc(o.title)}${o.description ? `<small>${esc(o.description)}</small>` : ''}</button>`).join('')}</div>`;
+      } else if (opts) {
+        extra = `<div class="opts">${opts.map((o) => `<button data-id="${esc(o.id)}" data-title="${esc(o.title)}">${esc(o.title)}</button>`).join('')}</div>`;
+      }
+      bubble('in', text, extra);
+    });
+  }
+  function alertStaff(text) {
+    const box = $('alerts');
+    if (box.querySelector('.empty')) box.innerHTML = '';
+    const el = document.createElement('div');
+    el.className = 'alert';
+    el.textContent = text;
+    box.prepend(el);
+  }
+  const reply = { messages: [{ id: 'demo' }] };
+  const wa = {
+    text: async (to, t) => { to === STAFF ? alertStaff(t) : show(t); return reply; },
+    buttons: async (to, t, b) => { show(t, b); return reply; },
+    list: async (to, t, label, rows) => { show(t, rows, label); return reply; },
+    template: async (to, name) => { show(`[template ${name}]`); return reply; },
+  };
+
+  function start() {
+    db = createDemoDb();
+    bot = createBot({ db, config, wa, staffNumbers: [STAFF], logger: { error: console.error, warn: console.warn } });
+    chat.innerHTML = '';
+    $('alerts').innerHTML = '<p class="empty">Booking requests and "talk to our team" requests appear here.</p>';
+    shown = Promise.resolve();
+    refresh();
+    bubble('in', 'Demo chat: say hi to start.');
+  }
+
+  async function sendIn(msg, label) {
+    bubble('out', label);
+    await bot.handleInbound({ from: ME, profileName: 'Guest', wamid: `in.${n++}`, ...msg });
+    await shown;
+    refresh();
+  }
+
+  chat.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const msg = b.closest('.msg');
+    if (b.hasAttribute('data-toggle')) { msg.querySelector('.rows').classList.toggle('open'); toBottom(); return; }
+    msg.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    b.classList.add('chosen');
+    sendIn({ replyId: b.dataset.id, replyTitle: b.dataset.title }, b.dataset.title);
+  });
+
+  $('send').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('msg').value.trim();
+    if (!text) return;
+    $('msg').value = '';
+    sendIn({ text }, text);
+  });
+
+  const chips = ['Hi', 'Are you open on Sunday?', 'Any promotions?', 'Book a table', 'Show my details', 'STOP', 'START', 'Delete my data', 'Help'];
+  $('chips').innerHTML = chips.map((c) => `<button type="button">${esc(c)}</button>`).join('');
+  $('chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const text = b.textContent === 'Show my details' ? 'My details' : b.textContent;
+    sendIn({ text }, text);
+  });
+
+  function refresh() {
+    const p = db.patrons.get(ME);
+    $('patron').innerHTML = !p ? '<p class="empty">Nothing yet. Say hi in the chat.</p>' : `<dl>
+      <dt>WhatsApp</dt><dd>+${esc(p.wa_id)} <span class="note">(sample number)</span></dd>
+      <dt>Name</dt><dd>${esc(p.name || '—')}</dd>
+      <dt>Contact number</dt><dd>${esc(p.phone || '—')}</dd>
+      <dt>Email</dt><dd>${esc(p.email || '—')}</dd>
+      <dt>Birthday</dt><dd>${esc(p.dob ? formatDob(p.dob) : '—')}</dd>
+      <dt>Privacy consent</dt><dd>${p.privacy_consent_at ? 'Yes' : 'No'}</dd>
+      <dt>Promotions</dt><dd>${p.marketing_opt_in ? 'Subscribed' : 'Not subscribed'}</dd>
+      <dt>VIP member</dt><dd>${p.registered_at ? 'Yes' : 'No'}</dd>
+      ${p.human_until && p.human_until > new Date().toISOString() ? '<dt>Bot</dt><dd>Paused: waiting for the team (type Help to resume)</dd>' : ''}
+    </dl>`;
+    const bks = [...db.bookings].reverse();
+    $('bookings').innerHTML = !bks.length ? '<p class="empty">No bookings yet. Book a table in the chat.</p>' : bks.map((b) => `<div class="bk">
+      <div><b>${esc(formatDate(b.date))} at ${esc(b.time)} · ${esc(b.party_size)} guests</b><span>${esc(b.name)}${b.notes ? ` · ${esc(b.notes)}` : ''}</span></div>
+      <div class="acts">${b.status === 'pending'
+        ? `<button class="yes" data-b="${b.id}" data-s="confirmed">Confirm</button><button data-b="${b.id}" data-s="declined">Decline</button>`
+        : `<span class="pill ${esc(b.status)}">${esc(b.status)}</span>`}</div></div>`).join('');
+  }
+
+  $('bookings').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-b]');
+    if (!b) return;
+    await bot.setBookingStatus(Number(b.dataset.b), b.dataset.s);
+    await shown;
+    refresh();
+  });
+  $('reset').addEventListener('click', start);
+
+  start();
+}
+</script>
+</body>
+</html>

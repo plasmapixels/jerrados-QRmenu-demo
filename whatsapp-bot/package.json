@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/server.js",
     "simulate": "node --disable-warning=ExperimentalWarning scripts/simulate.js",
+    "build-demo": "node --disable-warning=ExperimentalWarning scripts/build-demo.js",
     "check-config": "node --disable-warning=ExperimentalWarning scripts/check-config.js",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
   }
