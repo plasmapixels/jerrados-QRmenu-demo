@@ -18,7 +18,12 @@ const engine = [
   '// ---- src/bot.js ----', strip(read('src/bot.js')),
 ].join('\n');
 
+const logo = read('scripts/assets/logo.svg').replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+const avatar = `data:image/png;base64,${readFileSync(new URL('scripts/assets/avatar.png', root)).toString('base64')}`;
+
 const html = read('scripts/demo-template.html')
+  .replace('/*__LOGO__*/', () => logo)
+  .replace('/*__AVATAR__*/', () => avatar)
   .replace('/*__ENGINE__*/', () => engine.replace(/<\/script/gi, '<\\/script'))
   .replace('/*__CONFIG__*/', () => JSON.stringify(config).replace(/</g, '\\u003c'));
 
