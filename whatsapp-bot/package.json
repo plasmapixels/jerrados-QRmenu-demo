@@ -1,0 +1,14 @@
+{
+  "name": "jerrados-whatsapp-bot",
+  "version": "1.0.0",
+  "description": "WhatsApp auto-reply, guest sign-up, table booking and promotions bot (WhatsApp Business Cloud API).",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "simulate": "node --disable-warning=ExperimentalWarning scripts/simulate.js",
+    "check-config": "node --disable-warning=ExperimentalWarning scripts/check-config.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  }
+}

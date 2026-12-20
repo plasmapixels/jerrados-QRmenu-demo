@@ -1,0 +1,164 @@
+{
+  "business_name": "Jerrado's",
+  "timezone": "Asia/Bangkok",
+  "default_country_code": "66",
+  "privacy_url": "https://example.com/privacy",
+  "food_menu_url": "https://plasmapixels.github.io/jerrados-QRmenu-demo/",
+  "handoff_hours": 2,
+
+  "commands": {
+    "menu": ["hi", "hello", "hey", "help", "options", "main menu", "start over", "สวัสดี", "เมนูหลัก"],
+    "cancel": ["cancel", "exit", "quit", "ยกเลิก"],
+    "stop": ["stop", "unsubscribe", "stop promotions", "หยุด"],
+    "start": ["start", "subscribe", "resume promotions"],
+    "delete": ["delete my data", "delete me", "ลบข้อมูล"]
+  },
+
+  "messages": {
+    "welcome": "Ciao {profile_name}! 👋 Welcome to {business_name}. How can we help you today?",
+    "welcome_back": "Ciao {name}! What can we do for you?",
+    "menu_button": "See options",
+    "fallback": "Sorry, I didn't catch that. Here's what I can help with:",
+    "unsupported_type": "Sorry, I can only read text messages. Here's what I can help with:",
+    "more_hint": "\n\nType HELP to see all options.",
+    "cancelled": "No problem, I've stopped that. Nothing was saved.",
+    "skip_button": "Skip",
+    "choose_option": "Please tap one of the options below.",
+    "opted_out": "You're unsubscribed from our promotions. You'll still get replies about your bookings. Reply START any time to subscribe again.",
+    "opted_in": "You're subscribed to our promotions 🎉 Reply STOP any time to unsubscribe.",
+    "delete_confirm": "This permanently deletes your details, bookings and chat history with {business_name}. Are you sure?",
+    "delete_yes": "Yes, delete",
+    "delete_no": "No, keep",
+    "deleted": "Done. We've deleted everything we held about you. If you message us again we'll start fresh.",
+    "delete_kept": "OK, nothing was deleted.",
+    "handoff": "Thanks! Someone from our team will reply here shortly. Type HELP to go back to the automatic assistant.",
+    "not_registered": "You haven't joined our VIP list yet. It takes about a minute and gets you our promotions and a birthday treat.",
+    "join_button": "Join now",
+    "my_details": "Here's what we have for you:\n\nName: {name}\nPhone: {phone}\nEmail: {email}\nBirthday: {dob_display}\nPromotions: {marketing}",
+    "update_button": "Update details",
+    "delete_button": "Delete my data",
+    "staff_handoff_alert": "🙋 {name} ({phone}) wants to talk to the team. Reply from the dashboard.",
+    "staff_booking_alert": "📅 New booking request #{id}\n{name}, {party_size} guests\n{date_display} at {time}\nNotes: {notes}\nPhone: {phone}",
+    "booking_confirmed": "✅ Confirmed! Your table for {party_size} on {date_display} at {time} is booked. See you soon at {business_name}!",
+    "booking_declined": "Sorry {name}, we can't take your booking for {date_display} at {time}. Type HELP and choose Talk to our team, and we'll find another time.",
+    "booking_cancelled": "Your booking for {date_display} at {time} has been cancelled. Type HELP to make a new one."
+  },
+
+  "menu": {
+    "button": "See options",
+    "items": [
+      { "id": "register", "title": "Join our VIP list", "description": "Promotions and a birthday treat", "action": "flow:register" },
+      { "id": "book", "title": "Book a table", "description": "Takes under a minute", "action": "flow:booking" },
+      { "id": "promos", "title": "Current promotions", "action": "reply:promotions" },
+      { "id": "food", "title": "See our menu", "action": "reply:food_menu" },
+      { "id": "hours", "title": "Hours & location", "action": "reply:hours" },
+      { "id": "me", "title": "My details", "description": "See, update or delete", "action": "my_details" },
+      { "id": "staff", "title": "Talk to our team", "action": "handoff" }
+    ]
+  },
+
+  "replies": {
+    "promotions": "🍕 This week at {business_name}:\n\n• Monday to Thursday: 2-for-1 pizzas after 9pm\n• Weekend brunch from 11am\n\nWant these in your inbox? Join our VIP list from the options.",
+    "food_menu": "Here's our full menu, with photos: {food_menu_url}",
+    "hours": "🕚 Open daily 11:00 to 23:00 (kitchen closes 22:30).\n📍 123 Example Road, Bangkok\nMap: https://maps.google.com/?q=Bangkok"
+  },
+
+  "keywords": [
+    { "match": ["hours", "opening", "open", "close", "closing", "where", "address", "location", "directions", "map", "เปิด", "ที่อยู่"], "action": "reply:hours" },
+    { "match": ["promo", "promos", "promotion", "promotions", "deal", "deals", "offer", "discount", "โปรโมชั่น"], "action": "reply:promotions" },
+    { "match": ["menu", "food", "pizza", "pasta", "prices", "เมนู"], "action": "reply:food_menu" },
+    { "match": ["book", "booking", "reserve", "reservation", "table", "จอง"], "action": "flow:booking" },
+    { "match": ["join", "vip", "member", "membership", "sign up", "register"], "action": "flow:register" },
+    { "match": ["staff", "human", "person", "manager", "call me", "speak to someone"], "action": "handoff" }
+  ],
+
+  "flows": {
+    "register": {
+      "save_to": "patron",
+      "intro": "Great! It takes about a minute. Type CANCEL any time to stop.",
+      "steps": [
+        {
+          "key": "privacy", "type": "consent", "purpose": "privacy", "required": true,
+          "prompt": "To join, we'll keep your name, phone number, email and birthday to run our VIP list and your bookings. Privacy notice: {privacy_url}\n\nDo you agree?",
+          "yes": "I agree", "no": "No thanks",
+          "decline_message": "No problem, we haven't saved anything. You can still book a table any time. Type HELP for options."
+        },
+        {
+          "key": "name", "type": "text", "min_length": 2, "max_length": 80,
+          "prompt": "What's your full name?",
+          "error": "Please send your full name (2 to 80 characters)."
+        },
+        {
+          "key": "phone", "type": "phone",
+          "prompt": "What's the best number to reach you? Tap below to use this WhatsApp number, or type another.",
+          "use_whatsapp_button": "Use this number",
+          "error": "That doesn't look like a phone number. Try again with the country code, e.g. +66 81 234 5678, or tap the button."
+        },
+        {
+          "key": "email", "type": "email", "optional": true,
+          "prompt": "What's your email address? (or tap Skip)",
+          "error": "That doesn't look like an email address. Try again, or tap Skip."
+        },
+        {
+          "key": "dob", "type": "date", "past": true, "min_age": 18,
+          "prompt": "When's your birthday? We'll send you a treat 🎂\nPlease use DD/MM/YYYY, e.g. 25/12/1990.",
+          "error": "Please send your birthday as DD/MM/YYYY, e.g. 25/12/1990.",
+          "min_age_error": "Sorry, our VIP list is for guests aged 18 and over, so we haven't saved your details. You're still welcome to book a table: type HELP."
+        },
+        {
+          "key": "marketing", "type": "consent", "purpose": "marketing",
+          "prompt": "Last one: may we send you promotions and event news on WhatsApp? Reply STOP any time to unsubscribe.",
+          "yes": "Yes please", "no": "No thanks"
+        }
+      ],
+      "done": "Grazie {name}, you're all set! 🎉 Type HELP any time to book a table or see what's on."
+    },
+
+    "booking": {
+      "save_to": "booking",
+      "intro": "Let's book your table. Type CANCEL any time to stop.",
+      "steps": [
+        {
+          "key": "date", "type": "date", "future": true, "max_days_ahead": 60, "closed_weekdays": [],
+          "prompt": "Which date? e.g. 24/12, today or tomorrow.",
+          "error": "Please send a date like 24/12, or type today or tomorrow.",
+          "past_error": "That date has already passed. Which date would you like?",
+          "too_far_error": "We take bookings up to 60 days ahead. Please pick an earlier date.",
+          "closed_error": "Sorry, we're closed that day. Please pick another date."
+        },
+        {
+          "key": "time", "type": "time", "date_key": "date", "min_notice_minutes": 30,
+          "slots": ["12:00", "13:00", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00"],
+          "prompt": "What time?",
+          "list_button": "Pick a time",
+          "error": "Please pick one of the times in the list.",
+          "no_slots_error": "Sorry, there are no more times left for that day. Which other date would you like?"
+        },
+        {
+          "key": "party_size", "type": "number", "min": 1, "max": 20,
+          "prompt": "How many guests?",
+          "error": "Please send a number from 1 to 20. For bigger groups, type HELP and choose Talk to our team."
+        },
+        {
+          "key": "name", "type": "text", "min_length": 2, "max_length": 80, "prefill_from_patron": "name",
+          "prompt": "Which name should the booking be under?",
+          "error": "Please send a name (2 to 80 characters)."
+        },
+        {
+          "key": "notes", "type": "text", "optional": true, "max_length": 300,
+          "prompt": "Any special requests? A birthday, high chair, allergies… or tap Skip.",
+          "error": "Please keep it under 300 characters, or tap Skip."
+        }
+      ],
+      "done": "Thanks {name}! We've got your request for {party_size} on {date_display} at {time}. We'll confirm here shortly."
+    }
+  },
+
+  "birthday": {
+    "enabled": false,
+    "template": "birthday_treat",
+    "language": "en",
+    "params": ["{name}"],
+    "send_hour": 10
+  }
+}
