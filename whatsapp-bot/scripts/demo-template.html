@@ -24,8 +24,12 @@ button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--tomato);outline-offset:2px}
 
 header{background:var(--green);color:#f4f1ea;padding:26px max(5vw,16px) 24px}
-.brandlogo{display:block;width:clamp(150px,22vw,210px);height:auto;color:#fff;fill:currentColor;margin-bottom:14px}
-.stripe{display:flex;height:4px;width:72px;margin-bottom:14px}.stripe i{flex:1}
+.mast{display:flex;align-items:center;gap:clamp(20px,4vw,48px);max-width:1240px;margin:0 auto}
+.brand{flex:none}
+.brandlogo{display:block;width:clamp(150px,20vw,220px);height:auto;color:#fff;fill:currentColor}
+.stripe{display:flex;height:4px;width:72px;margin-top:12px}.stripe i{flex:1}
+.intro{flex:1;padding-left:clamp(20px,4vw,48px);border-left:1px solid rgb(244 241 234/.25)}
+@media(max-width:640px){.mast{flex-direction:column;align-items:flex-start;gap:16px}.intro{padding-left:0;border-left:0}}
 header h1{font:italic 700 clamp(28px,4.4vw,42px)/1.05 "Playfair Display",Georgia,serif;margin:0 0 8px}
 header p{margin:0;max-width:66ch;color:#cfdccf}
 
@@ -136,10 +140,16 @@ ol{margin:0;padding-left:20px}ol li{margin:4px 0}
 </head>
 <body>
 <header>
-  <svg class="brandlogo" viewBox="0 0 3558 1254" role="img" aria-label="Jerrado's Italian Dining">/*__LOGO__*/</svg>
-  <div class="stripe"><i style="background:#2f7a4a"></i><i style="background:#f4f1ea"></i><i style="background:#c8372d"></i></div>
-  <h1>WhatsApp assistant demo</h1>
-  <p>This is what a guest sees the first time they message Jerrado's Italian Dining on WhatsApp. It runs the real bot, with the same questions and replies as the live version. It all happens in your browser: nothing is sent or saved.</p>
+  <div class="mast">
+    <div class="brand">
+    <svg class="brandlogo" viewBox="0 0 3558 1254" role="img" aria-label="Jerrado's Italian Dining">/*__LOGO__*/</svg>
+      <div class="stripe"><i style="background:#2f7a4a"></i><i style="background:#f4f1ea"></i><i style="background:#c8372d"></i></div>
+    </div>
+    <div class="intro">
+      <h1>WhatsApp assistant demo</h1>
+      <p>This is what a guest sees the first time they message Jerrado's Italian Dining on WhatsApp. It runs the real bot, with the same questions and replies as the live version. It all happens in your browser: nothing is sent or saved.</p>
+    </div>
+  </div>
 </header>
 <main>
   <section aria-label="Guest's phone">
