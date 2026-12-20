@@ -249,7 +249,7 @@
     /* one line at every size: the text is ~8.8em wide, so size it to the space it has */
     white-space: nowrap; font-size: min(76px, calc((100vw - 48px) / 9.2)); font-size: min(76px, 10.8cqi); }
   .hero-copy { container-type: inline-size; }
-  .lede { margin: 0 0 18px; font-size: 17px; line-height: 1.45; max-width: 26em; color: rgba(255,255,255,.92); text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  .lede { margin: 0 0 18px; font-size: 17px; line-height: 1.45; white-space: nowrap; color: rgba(255,255,255,.92); text-shadow: 0 1px 8px rgba(0,0,0,.5); }
   .cta { width: 100%; max-width: 420px; min-height: 52px; border: 0; border-radius: 14px; background: var(--tomato); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
   .cta:active { transform: translateY(1px); }
   .cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -1387,7 +1387,7 @@ c65 2 121 5 124 6 3 2 5 224 5 494 0 426 -2 493 -15 501 -17 11 -107 13 -162
     $('vBack').classList.toggle('hidden', config.verifyAt === 'start' && !hasSession());
     setHeroLabel();
     $('verify').classList.toggle('verified', hasSession());
-    show('verify');
+    show('verify'); fitLede();
   }
   // Home: tapping the logo goes back to the welcome screen. Name and number stay filled in,
   // and the guest stays verified (and keeps their cart) unless they verify a different number.
@@ -1752,7 +1752,7 @@ c65 2 121 5 124 6 3 2 5 224 5 494 0 426 -2 493 -15 501 -17 11 -107 13 -162
   function setHeroLabel() { $('heroStart').textContent = hasSession() ? t('continueAs', { name: session.name }) : t('start'); }
   function setLang(l) {
     lang = l; store.set('jerrados-lang', l);
-    applyStatic(); renderCountries();
+    applyStatic(); renderCountries(); fitLede();
     if (!menu) return;
     setTableLabels(); setHeroLabel(); renderWho(); render($('search').value); renderCart();
     if ($('itemSheet').classList.contains('show')) closeSheets();
@@ -1788,6 +1788,15 @@ c65 2 121 5 124 6 3 2 5 224 5 494 0 426 -2 493 -15 501 -17 11 -107 13 -162
     document.addEventListener('click', (e) => { if (e.target.closest('[data-lang-toggle]')) setTimeout(() => document.querySelector('.install')?.redraw?.(), 0); });
   }
   document.addEventListener('click', (e) => { if (e.target.closest('[data-lang-toggle]')) setLang(lang === 'th' ? 'en' : 'th'); });
+  // Keep the welcome subtitle on one line: shrink it only as much as this screen needs.
+  function fitLede() {
+    const el = document.querySelector('.hero-copy .lede'); if (!el || !el.offsetParent) return;
+    el.style.fontSize = '';
+    const max = parseFloat(getComputedStyle(el).fontSize), room = el.clientWidth, need = el.scrollWidth;
+    if (need > room) el.style.fontSize = (max * room / need * 0.98).toFixed(2) + 'px';
+  }
+  addEventListener('resize', fitLede);
+  if (document.fonts) document.fonts.ready.then(fitLede);
   applyStatic();
 
   load();
