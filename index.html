@@ -214,6 +214,8 @@
   .install .share { display: inline-block; width: 15px; height: 18px; vertical-align: -3px; margin: 0 2px; }
   .install .go { background: var(--green); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; font-weight: 700; cursor: pointer; }
   .install .x { background: none; border: 0; font-size: 22px; line-height: 1; color: var(--muted); padding: 6px; cursor: pointer; align-self: flex-start; }
+  body:not(.on-welcome) .install { display: none; }
+  body:has(.install) #verify { padding-bottom: 120px; } /* room to scroll past the card */
   @keyframes rise { from { transform: translateY(30px); opacity: 0; } }
   .demo-banner { background: #f3d9a4; color: #5b4313; font-size: 12.5px; line-height: 1.35; text-align: center; padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px; }
   .toast { position: fixed; left: 50%; bottom: calc(90px + var(--safe-b)); transform: translateX(-50%) translateY(20px); opacity: 0;
@@ -1244,6 +1246,7 @@ c65 2 121 5 124 6 3 2 5 224 5 494 0 426 -2 493 -15 501 -17 11 -107 13 -162
   }
   function show(id) {
     ['app', 'verify', 'pay', 'done', 'badLink'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+    document.body.classList.toggle('on-welcome', id === 'verify'); // the install card only shows on the welcome page
     scrollTo(0, 0);
   }
   const showErr = (id, msg) => { $(id).textContent = msg; $(id).classList.toggle('hidden', !msg); };
