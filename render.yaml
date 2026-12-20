@@ -1,0 +1,35 @@
+# Render Blueprint for the WhatsApp bot in whatsapp-bot/ (the rest of this repository is the static menu site).
+# Render > New > Blueprint > pick this repository. It asks for the values marked sync: false.
+services:
+  - type: web
+    name: jerrados-whatsapp-bot
+    runtime: node
+    rootDir: whatsapp-bot
+    plan: starter          # a paid plan is needed for the disk that keeps your patron database
+    region: singapore      # closest Render region to Thailand
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    disk:
+      name: bot-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_FILE
+        value: /var/data/bot.db
+      - key: GRAPH_API_VERSION
+        value: v23.0
+      - key: WHATSAPP_VERIFY_TOKEN
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: STAFF_NUMBERS
+        sync: false
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false

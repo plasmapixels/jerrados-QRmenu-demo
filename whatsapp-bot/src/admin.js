@@ -10,7 +10,7 @@ const sha = (s) => createHash('sha256').update(String(s)).digest();
 const csvCell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s) && !/^\+\d{6,15}$/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
-export function createAdmin({ db, bot, broadcaster, config, password, clock = () => new Date() }) {
+export function createAdmin({ db, bot, broadcaster, config, password, wa, status = {}, clock = () => new Date() }) {
   const csrf = createHmac('sha256', String(password)).update('csrf').digest('hex');
   const tz = config.timezone;
 
@@ -44,8 +44,8 @@ form.inline{display:inline}.row{display:flex;gap:8px;align-items:end;flex-wrap:w
 .msg.in{background:#fff;border:1px solid var(--line);align-self:flex-start}.msg.out{background:#dcf3e4;align-self:flex-end}.msg small{display:block;color:var(--muted);font-size:11px}
 .flash{background:#d7f0e0;border:1px solid #a8d8b9;padding:10px 14px;border-radius:8px;margin-bottom:16px}.warn{color:var(--warn)}
 </style></head><body><header><b>${esc(config.business_name)} · WhatsApp</b>
-<a href="/admin">Overview</a><a href="/admin/bookings">Bookings</a><a href="/admin/patrons">Patrons</a><a href="/admin/broadcast">Promotions</a></header>
-<main>${flash ? `<div class="flash">${esc(flash)}</div>` : ''}${body}</main></body></html>`;
+<a href="/admin">Overview</a><a href="/admin/bookings">Bookings</a><a href="/admin/patrons">Patrons</a><a href="/admin/broadcast">Promotions</a><a href="/admin/setup">Setup</a></header>
+<main>${status.dryRun ? '<div class="flash" style="background:#fff3cd;border-color:#eed27a">Not connected to WhatsApp yet: messages are only printed in the server log. <a href="/admin/setup">Finish setup</a></div>' : ''}${flash ? `<div class="flash">${esc(flash)}</div>` : ''}${body}</main></body></html>`;
   }
 
   const form = (action, inner, cls = 'inline') => `<form class="${cls}" method="post" action="${esc(action)}"><input type="hidden" name="_csrf" value="${csrf}">${inner}</form>`;
@@ -153,6 +153,32 @@ ${form('/admin/broadcast', `
 ${history.map((b) => `<tr><td><small>${esc(when(b.created_at))}</small></td><td>${esc(b.template)} <small>${esc(b.language)}</small>${b.kind !== 'promotion' ? ` <small>(${esc(b.kind)})</small>` : ''}</td><td>${esc(b.audience)}</td><td>${b.sent} / ${b.total}</td><td>${b.failed}</td><td>${b.finished_at ? 'Done' : 'Sending…'}</td></tr>`).join('') || '<tr><td colspan="6">Nothing sent yet.</td></tr>'}</table></div>`, flash);
   }
 
+  async function setup(req) {
+    const host = req.headers['x-forwarded-host'] || req.headers.host || 'your-server';
+    const proto = /^(localhost|127\.|\[::1\])/.test(host) ? 'http' : 'https';
+    const webhook = `${proto}://${host}/webhook`;
+    let number = null;
+    let numberError = null;
+    if (!status.dryRun) {
+      try { number = await wa.phoneInfo(); } catch (e) { numberError = e.message; }
+    }
+    const ok = (good, text) => `<td>${good ? '✅' : '⬜'}</td><td>${text}</td>`;
+    const digits = number?.display_phone_number?.replace(/\D/g, '');
+    return page('Setup', `<h1>Setup</h1>
+<div class="wrap"><table>
+<tr>${ok(number, status.dryRun ? 'WhatsApp token and phone number ID: <b>not set</b>. Add WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID to the server settings, then restart.'
+    : number ? `Connected to <b>${esc(number.display_phone_number)}</b> (${esc(number.verified_name)})${number.quality_rating ? `, quality ${esc(number.quality_rating)}` : ''}`
+      : `Meta rejected the token or phone number ID: <span class="warn">${esc(numberError)}</span>`)}</tr>
+<tr>${ok(status.hasAppSecret, status.hasAppSecret ? 'App secret is set, so fake webhook calls are rejected.' : 'WHATSAPP_APP_SECRET is not set.')}</tr>
+<tr>${ok(status.verifyToken, `In Meta: WhatsApp > Configuration > Webhook, enter<br>Callback URL: <code>${esc(webhook)}</code><br>Verify token: <code>${esc(status.verifyToken || '(set WHATSAPP_VERIFY_TOKEN first)')}</code><br>then subscribe to the <b>messages</b> field.`)}</tr>
+<tr>${ok(status.lastWebhookAt, status.lastWebhookAt ? `Last message from WhatsApp: ${esc(when(status.lastWebhookAt))}` : 'No message from WhatsApp since the server started. Once the webhook is set, send the number a message.')}</tr>
+<tr>${ok(status.staffNumbers?.length, status.staffNumbers?.length ? `Staff alerts go to ${status.staffNumbers.map((n) => `+${esc(n)}`).join(', ')}` : 'STAFF_NUMBERS is not set, so nobody gets booking alerts on WhatsApp.')}</tr>
+</table></div>
+${digits ? `<h2>Try it from your phone</h2><div class="card"><p><a class="btn" href="https://wa.me/${digits}?text=Hi">Open WhatsApp and say hi</a></p>
+<p class="hint">Patrons can use the same link: <code>https://wa.me/${digits}?text=Hi</code>. Put it on your website or Instagram, or turn it into a QR code for the tables.</p></div>` : ''}
+<p class="hint">Staff alerts only reach staff phones that have messaged the bot in the last 24 hours (a WhatsApp rule). Staff should send the bot "hi" at the start of each shift, or keep this dashboard open.</p>`);
+  }
+
   function csv(res, filename, header, rows) {
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"` });
     res.end(`\uFEFF${[header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n')}`);
@@ -216,6 +242,7 @@ ${history.map((b) => `<tr><td><small>${esc(when(b.created_at))}</small></td><td>
     if (path === '/admin/bookings') return html(res, bookings(url, flash)), true;
     if (path === '/admin/patrons') return html(res, patrons(url)), true;
     if (path === '/admin/broadcast') return html(res, broadcast(flash)), true;
+    if (path === '/admin/setup') return html(res, await setup(req)), true;
     if (path === '/admin/patrons.csv') {
       const rows = db.prepare('SELECT * FROM patrons ORDER BY created_at').all();
       csv(res, 'patrons.csv', ['whatsapp', 'name', 'profile_name', 'phone', 'email', 'birthday', 'promotions', 'privacy_consent_at', 'opt_in_at', 'opt_out_at', 'registered_at', 'first_contact', 'extra'],

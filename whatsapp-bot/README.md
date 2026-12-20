@@ -12,6 +12,8 @@ A **dashboard** at `/admin` lists patrons and bookings, shows each chat (staff c
 
 It uses WhatsApp's official **Business Cloud API** from Meta. Unofficial "WhatsApp Web" bots get numbers banned, especially numbers that send promotions.
 
+**Ready to go live? Follow [GO-LIVE.md](GO-LIVE.md)**: about 30 minutes, doable from your phone.
+
 Nothing to install except **Node.js 22.5 or newer**. Everything else is built in, including the database (a single SQLite file).
 
 ---
@@ -98,7 +100,7 @@ For birthdays, create a template such as `birthday_treat` and set `"enabled": tr
 npm start
 ```
 
-Any host that runs Node.js and gives you an HTTPS address works, e.g. Render, Railway, Fly.io or a small VPS behind Caddy or nginx. Keep the `data/` folder on **persistent storage**: it holds the database. Back it up, because it is your patron list.
+The easiest host is **Render**: `render.yaml` at the top of this repository sets everything up (see [GO-LIVE.md](GO-LIVE.md)). Any host that runs Node.js or Docker and gives you an HTTPS address also works (Railway, Fly.io, a VPS); a `Dockerfile` is included. The dashboard's **Setup** page checks the connection and shows the webhook address to give Meta. Keep the `data/` folder on **persistent storage**: it holds the database. Back it up, because it is your patron list.
 
 - Without a token, or with `DRY_RUN=1`, the bot prints messages instead of sending them.
 - `GET /healthz` returns `ok` for uptime checks.

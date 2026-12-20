@@ -73,6 +73,17 @@ export function createWhatsApp({ token, phoneNumberId, apiVersion = 'v23.0', dry
       return send({ recipient_type: 'individual', to, type: 'template', template: { name, language: { code: language }, components } });
     },
 
+    /** Checks the token and phone number ID; returns the number's details from Meta. */
+    async phoneInfo() {
+      if (dryRun) return null;
+      const res = await fetch(`https://graph.facebook.com/${apiVersion}/${phoneNumberId}?fields=display_phone_number,verified_name,quality_rating`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new WhatsAppError(data.error?.message || `HTTP ${res.status}`, data.error?.code, data.error);
+      return data;
+    },
+
     markRead: (messageId) => (dryRun ? Promise.resolve() : send({ status: 'read', message_id: messageId })),
   };
 }

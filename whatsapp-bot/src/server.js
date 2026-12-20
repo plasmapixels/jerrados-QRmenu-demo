@@ -33,7 +33,11 @@ const wa = createWhatsApp({
 const staffNumbers = (env.STAFF_NUMBERS || '').split(',').map((s) => s.replace(/\D/g, '')).filter(Boolean);
 const bot = createBot({ db, config, wa, staffNumbers });
 const broadcaster = createBroadcaster({ db, wa, bot, config });
-const admin = env.ADMIN_PASSWORD ? createAdmin({ db, bot, broadcaster, config, password: env.ADMIN_PASSWORD }) : null;
+const status = {
+  dryRun, lastWebhookAt: null, staffNumbers,
+  hasAppSecret: Boolean(appSecret), verifyToken: env.WHATSAPP_VERIFY_TOKEN || '', hasPhoneNumberId: Boolean(env.WHATSAPP_PHONE_NUMBER_ID),
+};
+const admin = env.ADMIN_PASSWORD ? createAdmin({ db, bot, broadcaster, config, wa, status, password: env.ADMIN_PASSWORD }) : null;
 
 // Messages from one person are handled in order; different people in parallel.
 const queues = new Map();
@@ -95,6 +99,7 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(401);
         return res.end();
       }
+      status.lastWebhookAt = new Date().toISOString();
       res.writeHead(200); // answer quickly, or WhatsApp retries
       res.end();
       let payload;
