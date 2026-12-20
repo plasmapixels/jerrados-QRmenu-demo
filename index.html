@@ -245,7 +245,10 @@
   .hero-main { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 28px; padding-top: 24px; padding-bottom: calc(28px + var(--safe-b)); }
   .hero-copy { padding-top: 32vh; }
   .kicker { margin: 0; font-size: 15px; font-weight: 600; color: #ffd9c9; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
-  .hero-copy h1 { font-family: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif; font-style: italic; font-weight: 700; font-size: clamp(40px, 6.4vw, 76px); line-height: 1.03; margin: 6px 0 12px; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+  .hero-copy h1 { font-family: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif; font-style: italic; font-weight: 700; font-size: clamp(40px, 6.4vw, 76px); line-height: 1.03; margin: 6px 0 12px; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.35);
+    /* one line at every size: the text is ~8.8em wide, so size it to the space it has */
+    white-space: nowrap; font-size: min(76px, calc((100vw - 48px) / 9.2)); font-size: min(76px, 10.8cqi); }
+  .hero-copy { container-type: inline-size; }
   .lede { margin: 0 0 18px; font-size: 17px; line-height: 1.45; max-width: 26em; color: rgba(255,255,255,.92); text-shadow: 0 1px 8px rgba(0,0,0,.5); }
   .cta { width: 100%; max-width: 420px; min-height: 52px; border: 0; border-radius: 14px; background: var(--tomato); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
   .cta:active { transform: translateY(1px); }
@@ -1072,7 +1075,7 @@ c65 2 121 5 124 6 3 2 5 224 5 494 0 426 -2 493 -15 501 -17 11 -107 13 -162
       badTitle: 'Please scan the QR code on your table', badSub: 'This link is missing the table information. Ask a staff member if you need help.',
       menuFail: 'Menu could not load. Please try again.',
       sent: 'Order sent!', stNew: 'Received', stPrep: 'Preparing', stServed: 'Served', orderMore: 'Order something else',
-      kicker: 'Cucina italiana · Bangkok', lede: "Order from your phone and we'll bring everything to your table.",
+      kicker: "Jerrado's Italian Dining · Bangkok", lede: "Order from your phone and we'll bring everything to your table.",
       start: 'Start your order', continueAs: 'Continue as {name}', heroTable: 'Tavolo {n}',
       vIntro: "Before we start: your name and mobile number. We'll text you a 6-digit code to confirm it's you.",
       yourName: 'Your name', namePh: 'e.g. Somchai', mobile: 'Mobile number', ccAria: 'Country code',
@@ -1112,7 +1115,7 @@ c65 2 121 5 124 6 3 2 5 224 5 494 0 426 -2 493 -15 501 -17 11 -107 13 -162
       badTitle: 'กรุณาสแกนคิวอาร์โค้ดบนโต๊ะของคุณ', badSub: 'ลิงก์นี้ไม่มีข้อมูลโต๊ะ หากต้องการความช่วยเหลือ กรุณาติดต่อพนักงาน',
       menuFail: 'โหลดเมนูไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',
       sent: 'ส่งคำสั่งซื้อแล้ว!', stNew: 'รับออร์เดอร์แล้ว', stPrep: 'กำลังเตรียม', stServed: 'เสิร์ฟแล้ว', orderMore: 'สั่งอาหารเพิ่ม',
-      kicker: 'Cucina italiana · กรุงเทพฯ', lede: 'สั่งอาหารจากโทรศัพท์ของคุณ แล้วเราจะนำทุกอย่างมาเสิร์ฟที่โต๊ะ',
+      kicker: "Jerrado's Italian Dining · กรุงเทพฯ", lede: 'สั่งอาหารจากโทรศัพท์ของคุณ แล้วเราจะนำทุกอย่างมาเสิร์ฟที่โต๊ะ',
       start: 'เริ่มสั่งอาหาร', continueAs: 'สั่งต่อในชื่อ {name}', heroTable: 'โต๊ะ {n}',
       vIntro: 'ก่อนเริ่ม: กรุณากรอกชื่อและเบอร์มือถือ เราจะส่งรหัส 6 หลักทาง SMS เพื่อยืนยันตัวตน',
       yourName: 'ชื่อของคุณ', namePh: 'เช่น สมชาย', mobile: 'เบอร์มือถือ', ccAria: 'รหัสประเทศ',
