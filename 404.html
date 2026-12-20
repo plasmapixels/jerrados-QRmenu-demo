@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c2b22">
+<title>Jerrado's · Menu (demo)</title>
+<meta name="claude:search" content="A mobile QR-code ordering app for an Italian restaurant. Guests land on a welcome page with a full-bleed pizza photo, a Benvenuti a tavola headline, a tricolore stripe and three steps, then enter their name and verify their mobile number by SMS code. They browse dishes by category, tap one to see its photo, and pay by PromptPay QR or card before the order goes to the kitchen. Works in English and Thai with a one-tap language switch, and resizes from small phones to desktop. Deep green with tomato red, similar to table-ordering apps.">
+<meta name="description" content="Try Jerrado's table ordering: browse the menu in English or Thai, verify your number, pay and send your order. Demo only, no real payment.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Jerrado's · Order from your table">
+<meta property="og:description" content="Try Jerrado's table ordering: browse the menu in English or Thai, verify your number, pay and send your order. Demo only, no real payment.">
+<meta property="og:image" content="https://plasmapixels.github.io/jerrados-QRmenu-demo/img/share/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://plasmapixels.github.io/jerrados-QRmenu-demo/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="192x192" href="img/share/icon-192.png">
+<link rel="apple-touch-icon" href="img/share/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jerrado's">
+<script>window.PWA_SITE = true; if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1c2b22;
+    --green-2: #2c4234;
+    --tomato: #c8372d;
+    --cream: #f4f1ea;
+    --card: #fffdf8;
+    --ink: #1d1d1b;
+    --muted: #6b6b63;
+    --line: #e4dfd3;
+    --accent: #b5542c;
+    --ok: #2f7a4a;
+    --radius: 14px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* Keep the cream/green look in dark mode too, and never let typed text turn white on a white field. */
+  :root, :root[data-theme=dark], :root[data-theme=light] { color-scheme: light; }
+  body, input, textarea, select, button { color-scheme: light; }
+  input, textarea, select { color: var(--ink); -webkit-text-fill-color: var(--ink); caret-color: var(--green); }
+  input::placeholder, textarea::placeholder { color: #9a978d; -webkit-text-fill-color: #9a978d; opacity: 1; }
+  input:-webkit-autofill { -webkit-text-fill-color: var(--ink); -webkit-box-shadow: 0 0 0 40px #fff inset; }
+  html, body { margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Thai", "Leelawadee UI", sans-serif;
+    background: var(--cream); color: var(--ink); font-size: 16px; line-height: 1.4;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* header */
+  header.top {
+    background: var(--green); color: #fff; padding: calc(18px + env(safe-area-inset-top, 0px)) 18px 14px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  }
+  .brand { line-height: 0; }
+  .logo { display: block; width: 118px; height: auto; aspect-ratio: 3558 / 1254; fill: currentColor; }
+  .logo.big { width: 150px; margin: 0 auto; }
+  button.home { background: none; border: 0; padding: 4px; margin: -4px; color: inherit; cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; }
+  button.home:active { opacity: .7; }
+  button.home:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .table-pill { background: rgba(255,255,255,.14); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  header.top .top-right { min-width: 0; flex: 0 1 auto; }
+  @media (max-width: 380px) {
+    header.top { padding-left: 14px; padding-right: 14px; gap: 8px; }
+    header.top .logo { width: 96px; }
+    .table-pill { font-size: 13px; padding: 6px 10px; }
+    .lang { padding: 6px 10px; }
+  }
+
+  /* category tabs */
+  nav.tabs {
+    position: sticky; top: 0; z-index: 10; background: var(--cream);
+    border-bottom: 1px solid var(--line); display: flex; gap: 8px; overflow-x: auto;
+    padding: 10px 14px; scrollbar-width: none;
+  }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  nav.tabs button {
+    flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    background: var(--card); border: 1px solid var(--line); color: var(--green);
+  }
+  nav.tabs button.active { background: var(--green); color: #fff; border-color: var(--green); }
+
+  .search { padding: 12px 14px 0; }
+  .search input {
+    width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--card); font-size: 16px; outline: none;
+  }
+  .search input:focus { border-color: var(--green-2); }
+
+  main { padding: 0 14px calc(110px + var(--safe-b)); max-width: 720px; margin: 0 auto; }
+  section.cat { scroll-margin-top: 64px; }
+  h2.cat-title {
+    font-size: 20px; font-weight: 900; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--green); margin: 26px 0 4px; padding-bottom: 8px; border-bottom: 4px solid var(--green);
+  }
+  h3.group { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 20px 0 6px; }
+
+  .item {
+    display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left;
+    padding: 14px 0; border-bottom: 1px solid var(--line);
+  }
+  .item .info { flex: 1; min-width: 0; }
+  .item .name { font-weight: 600; font-size: 16px; }
+  .item .desc { color: var(--muted); font-size: 13.5px; margin-top: 3px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .item .meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .price { font-weight: 700; color: var(--green); }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+  .tag.veg { background: #e3efe3; color: #2f6b3a; }
+  .tag.spicy { background: #f8e2d8; color: #a2401c; }
+  .add {
+    flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; background: var(--green); color: #fff;
+    font-size: 24px; line-height: 38px; text-align: center; margin-top: 2px; position: relative;
+  }
+  .add .count {
+    position: absolute; top: -6px; right: -6px; background: var(--accent); color: #fff; font-size: 11px;
+    min-width: 19px; height: 19px; line-height: 19px; border-radius: 999px; padding: 0 5px; font-weight: 700;
+  }
+  .item.soldout { opacity: .45; }
+  .item.soldout .add { background: #999; font-size: 10px; line-height: 1.1; padding-top: 7px; text-transform: uppercase; font-weight: 700; }
+  .empty-search { text-align: center; color: var(--muted); padding: 40px 0; }
+
+  /* cart bar */
+  .cartbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    padding: 10px 14px calc(10px + var(--safe-b)); background: linear-gradient(transparent, var(--cream) 30%);
+  }
+  .cartbar button {
+    width: 100%; max-width: 692px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;
+    background: var(--green); color: #fff; padding: 15px 18px; border-radius: var(--radius);
+    font-weight: 700; font-size: 16px; box-shadow: 0 6px 20px rgba(28,43,34,.3);
+  }
+  .cartbar .qty { background: rgba(255,255,255,.18); border-radius: 8px; padding: 2px 9px; margin-right: 10px; }
+
+  /* sheets */
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 30; opacity: 0; transition: opacity .2s; }
+  .backdrop.show { opacity: 1; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: var(--card);
+    border-radius: 20px 20px 0 0; max-height: 92vh; display: flex; flex-direction: column;
+    transform: translateY(100%); transition: transform .25s ease; max-width: 720px; margin: 0 auto;
+  }
+  .sheet.show { transform: translateY(0); }
+  .sheet .grip { width: 40px; height: 5px; border-radius: 3px; background: #d6d1c4; margin: 8px auto 0; flex: 0 0 auto; }
+  .sheet .body { overflow-y: auto; padding: 8px 20px 16px; -webkit-overflow-scrolling: touch; }
+  .sheet .foot { padding: 12px 20px calc(14px + var(--safe-b)); border-top: 1px solid var(--line); flex: 0 0 auto; }
+  .sheet h2 { margin: 10px 36px 6px 0; font-size: 21px; }
+  .sheet .close { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border-radius: 50%; background: #eee9dd; font-size: 18px; }
+  .sheet .full-desc { color: var(--muted); margin: 0 0 8px; }
+  .dish-photo { display: block; width: calc(100% + 40px); margin: -8px -20px 4px; aspect-ratio: 4 / 3; object-fit: cover; background: #eee9dd; border-radius: 20px 20px 0 0; }
+  .sheet.has-photo .grip { position: absolute; left: 0; right: 0; z-index: 2; background: rgba(255,255,255,.85); }
+  .sheet.has-photo .close { z-index: 2; background: rgba(255,255,255,.9); box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  fieldset { border: 0; padding: 0; margin: 18px 0 0; }
+  legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; width: 100%; }
+  legend .req { font-size: 11px; font-weight: 700; background: #eee9dd; color: var(--muted); padding: 2px 7px; border-radius: 999px; }
+  legend .req.missing { background: #f8e2d8; color: var(--accent); }
+  .opt { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .opt input { width: 20px; height: 20px; accent-color: var(--green); margin: 0; }
+  .opt span { flex: 1; }
+  .opt em { font-style: normal; color: var(--muted); font-size: 14px; }
+  textarea {
+    width: 100%; margin-top: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    font: inherit; font-size: 15px; resize: none; background: #fff; outline: none;
+  }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+  .stepper button { width: 40px; height: 40px; font-size: 22px; color: var(--green); font-weight: 600; }
+  .stepper span { min-width: 26px; text-align: center; font-weight: 700; }
+  .primary {
+    flex: 1; background: var(--green); color: #fff; border-radius: var(--radius); padding: 14px 16px;
+    font-weight: 700; font-size: 16px; display: flex; justify-content: space-between;
+  }
+  .primary:disabled { opacity: .55; }
+  .primary.center { justify-content: center; width: 100%; }
+
+  .cart-line { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); align-items: center; }
+  .cart-line .info { flex: 1; min-width: 0; }
+  .cart-line .opts { color: var(--muted); font-size: 13px; }
+  .cart-line .stepper button { width: 34px; height: 34px; font-size: 19px; }
+  .totals { display: flex; justify-content: space-between; font-weight: 800; font-size: 18px; margin: 16px 0 4px; }
+  .fine { color: var(--muted); font-size: 12.5px; }
+  .error { background: #f8e2d8; color: #8a3414; padding: 10px 12px; border-radius: 10px; margin-top: 12px; font-size: 14px; }
+
+  /* screens */
+  .screen { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px 24px; text-align: center; }
+  .screen h1 { color: var(--green); margin: 14px 0 6px; }
+  .check { width: 72px; height: 72px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 40px; line-height: 72px; }
+  .receipt { background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); padding: 14px 16px; width: 100%; max-width: 420px; text-align: left; margin: 18px 0; }
+  .receipt .l { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 15px; }
+  .steps { display: flex; gap: 6px; width: 100%; max-width: 420px; margin-top: 8px; }
+  .steps div { flex: 1; font-size: 12px; color: var(--muted); }
+  .steps div::before { content: ""; display: block; height: 5px; border-radius: 3px; background: var(--line); margin-bottom: 6px; }
+  .steps div.on { color: var(--green); font-weight: 700; }
+  .steps div.on::before { background: var(--green); }
+  .secondary { margin-top: 16px; padding: 13px 22px; border-radius: var(--radius); border: 2px solid var(--green); color: var(--green); font-weight: 700; }
+  .has-banner header.top { padding-top: 18px; }
+  .has-banner .hero-top { padding-top: 18px; }
+  .has-banner .screen.top-align { padding-top: 28px; }
+  .has-banner .lang.corner { top: 14px; }
+  .install { position: fixed; left: 12px; right: 12px; bottom: calc(12px + var(--safe-b)); z-index: 60; max-width: 460px; margin: 0 auto;
+    background: var(--card); color: var(--ink); border-radius: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.35); padding: 14px 14px 14px 12px;
+    display: flex; gap: 12px; align-items: center; animation: rise .35s ease-out; }
+  .install img { width: 52px; height: 52px; border-radius: 12px; flex: 0 0 auto; }
+  .install .txt { flex: 1; font-size: 14px; line-height: 1.4; }
+  .install .txt b { display: block; font-size: 15px; }
+  .install .share { display: inline-block; width: 15px; height: 18px; vertical-align: -3px; margin: 0 2px; }
+  .install .go { background: var(--green); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+  .install .x { background: none; border: 0; font-size: 22px; line-height: 1; color: var(--muted); padding: 6px; cursor: pointer; align-self: flex-start; }
+  @keyframes rise { from { transform: translateY(30px); opacity: 0; } }
+  .demo-banner { background: #f3d9a4; color: #5b4313; font-size: 12.5px; line-height: 1.35; text-align: center; padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px; }
+  .toast { position: fixed; left: 50%; bottom: calc(90px + var(--safe-b)); transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 14px; z-index: 40; transition: all .2s; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); text-align: center; line-height: 1.35; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* verify + pay screens */
+  .screen.top-align { justify-content: flex-start; padding-top: calc(28px + env(safe-area-inset-top, 0px)); }
+  /* language switch + Thai typography */
+  .top-right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .lang { min-width: 44px; min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.5); background: rgba(18,28,22,.4); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .lang:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .lang.corner { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; color: var(--green); border-color: var(--line); background: #fff; }
+  html[lang=th] body { line-height: 1.55; }
+  html[lang=th] .vcard h1:not(#vTitle) { font-family: inherit; font-style: normal; }
+  /* landing (welcome + sign-in): full-screen photo, text left, form card right */
+  .landing { background: var(--green); color: #fff; min-height: 100vh; }
+  .hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; overflow: hidden; background: var(--green); }
+  .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* phones: the photo fills the first screen, then fades into green behind the form */
+  .hero-img { height: 100svh; height: 100vh; height: 100svh; bottom: auto; }
+  .hero::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 100vh; height: 100svh; background: linear-gradient(180deg, rgba(18,28,22,.55) 0%, rgba(18,28,22,.1) 22%, rgba(18,28,22,.5) 55%, var(--green) 100%); }
+  .hero-top, .hero-main { position: relative; z-index: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding-left: max(20px, 5vw, env(safe-area-inset-left, 0px)); padding-right: max(20px, 5vw, env(safe-area-inset-right, 0px)); }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
+  .hero-top .logo { width: clamp(132px, 14vw, 170px); color: #fff; filter: drop-shadow(0 1px 6px rgba(0,0,0,.35)); }
+  .hero-table { background: rgba(18,28,22,.55); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .hero-main { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 28px; padding-top: 24px; padding-bottom: calc(28px + var(--safe-b)); }
+  .hero-copy { padding-top: 32vh; }
+  .kicker { margin: 0; font-size: 15px; font-weight: 600; color: #ffd9c9; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  .hero-copy h1 { font-family: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif; font-style: italic; font-weight: 700; font-size: clamp(40px, 6.4vw, 76px); line-height: 1.03; margin: 6px 0 12px; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+  .lede { margin: 0 0 18px; font-size: 17px; line-height: 1.45; max-width: 26em; color: rgba(255,255,255,.92); text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  .cta { width: 100%; max-width: 420px; min-height: 52px; border: 0; border-radius: 14px; background: var(--tomato); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .cta:active { transform: translateY(1px); }
+  .cta:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .hero-form { display: flex; flex-direction: column; align-items: center; scroll-margin-top: 16px; }
+  .hero-form .vcard { margin-top: 0; color: var(--ink); box-shadow: 0 18px 50px rgba(0,0,0,.35); border-color: transparent; }
+  .hero-form .link { color: #fff; margin-top: 14px; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+  @media (min-width: 860px) {
+    .hero-img { height: 100%; bottom: 0; }
+    .hero::after { height: auto; bottom: 0; background: linear-gradient(90deg, rgba(18,28,22,.78) 0%, rgba(18,28,22,.45) 45%, rgba(18,28,22,.15) 70%, rgba(18,28,22,.3) 100%), linear-gradient(180deg, rgba(18,28,22,.45) 0%, rgba(18,28,22,0) 25%); }
+    .hero-main { flex-direction: row; align-items: center; justify-content: space-between; gap: clamp(28px, 5vw, 80px); padding-bottom: 48px; }
+    .hero-copy { flex: 1 1 0; padding-top: 0; max-width: 620px; }
+    .hero-form { flex: 0 0 min(420px, 42%); }
+    .landing:not(.verified) .cta { display: none; }
+  }
+  .tricolore { height: 6px; background: linear-gradient(90deg, #008c45 0 33.34%, #f4f5f0 33.34% 66.67%, #cd212a 66.67%); }
+  .how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 1240px; margin: 0 auto; padding: 26px max(20px, 5vw, env(safe-area-inset-right, 0px)) 20px max(20px, 5vw, env(safe-area-inset-left, 0px)); }
+  .how b { display: block; font-family: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif; font-style: italic; font-size: clamp(19px, 3vw, 28px); line-height: 1.1; color: #fff; }
+  .how span { display: block; margin-top: 4px; font-size: 13.5px; line-height: 1.35; color: rgba(255,255,255,.75); }
+  .vcard h1 { font-family: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif; font-style: italic; color: var(--green); font-size: 28px; }
+  .proverb { text-align: center; color: rgba(255,255,255,.75); margin: 0 auto; padding: 16px 24px calc(36px + var(--safe-b)); max-width: 560px; }
+  .proverb p { margin: 4px 0; font-size: 13.5px; }
+  .proverb .it { font-family: "Playfair Display", "Iowan Old Style", Palatino, Georgia, serif; font-style: italic; font-size: clamp(24px, 3vw, 32px); color: #fff; }
+  .vcard { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px; width: 100%; max-width: 420px; text-align: left; margin-top: 18px; }
+  .vcard h1 { font-size: 23px; margin: 0 0 6px; text-align: left; }
+  .vcard label.f { display: block; font-weight: 600; font-size: 14px; margin-top: 16px; }
+  .vcard input.t { width: 100%; margin-top: 6px; padding: 13px 14px; font-size: 17px; border: 1px solid var(--line); border-radius: 12px; background: #fff; outline: none; }
+  .vcard input.t:focus, .phone:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px rgba(28,43,34,.12); }
+  .phone { display: flex; align-items: center; margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+  .cc { position: relative; align-self: stretch; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: #f6f3ec; border-right: 1px solid var(--line); font-weight: 700; color: var(--green); min-width: 82px; }
+  .cc::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-3px); }
+  .cc select { position: absolute; inset: 0; opacity: 0; width: 100%; font-size: 16px; cursor: pointer; }
+  .cc:focus-within { outline: 2px solid var(--green); outline-offset: -2px; }
+  .phone input { flex: 1; border: 0; padding: 13px 12px; font-size: 17px; outline: none; background: transparent; min-width: 0; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--muted); margin: 16px 0 4px; }
+  .consent input { width: 20px; height: 20px; margin: 0; flex: 0 0 auto; accent-color: var(--green); }
+  .vcard .primary { margin-top: 16px; }
+  input.otp { width: 100%; font-size: 30px; letter-spacing: 12px; text-align: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin-top: 14px; font-variant-numeric: tabular-nums; background: #fff; outline: none; }
+  input.otp:focus { border-color: var(--green); }
+  .link { color: var(--green); font-weight: 700; text-decoration: underline; padding: 10px 4px; font-size: 15px; }
+  .link:disabled { color: var(--muted); text-decoration: none; }
+  .testcode { margin-top: 12px; background: #f3d9a4; color: #5b4313; border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+  .who { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f0ece1; border-radius: 12px; padding: 10px 12px; margin-top: 14px; font-size: 14px; }
+  .who .link { padding: 0; font-size: 14px; }
+  .methods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .method { border: 2px solid var(--line); border-radius: 12px; padding: 12px; text-align: left; background: #fff; display: flex; flex-direction: column; gap: 2px; }
+  .method b { font-size: 15px; }
+  .method small { color: var(--muted); font-size: 12.5px; }
+  .method.on { border-color: var(--green); box-shadow: 0 0 0 3px rgba(28,43,34,.1); }
+  .amount { font-size: 40px; font-weight: 800; color: var(--green); margin: 6px 0 2px; }
+  .qrbox { background: #fff; border-radius: 18px; border: 1px solid var(--line); padding: 16px; width: 100%; max-width: 320px; margin: 14px 0 6px; }
+  .qrbox img { width: 100%; display: block; aspect-ratio: 1; }
+  .qrbox .pp { font-weight: 800; color: #113566; letter-spacing: .5px; margin-bottom: 8px; }
+  .waiting { display: flex; align-items: center; gap: 10px; justify-content: center; color: var(--muted); margin: 12px 0; font-size: 15px; }
+  .spinner { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--green); animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } .sheet, .backdrop, .toast { transition: none; } }
+  .testbox { background: #f3d9a4; color: #5b4313; border-radius: 14px; padding: 12px; width: 100%; max-width: 420px; font-size: 13.5px; margin-top: 8px; }
+  .testbox button { display: block; width: 100%; margin-top: 8px; padding: 12px; border-radius: 10px; font-weight: 700; background: var(--ok); color: #fff; }
+  .testbox button.fail { background: transparent; color: #8a3414; border: 1px solid #c99a7a; }
+  .savebtn { display: inline-block; margin-top: 6px; padding: 10px 16px; border-radius: 999px; border: 2px solid var(--green); color: var(--green); font-weight: 700; text-decoration: none; font-size: 14px; }
+  .paidline { color: var(--ok); font-weight: 700; margin-top: 4px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 3558 1254"><g transform="translate(0.000000,1254.000000) scale(0.100000,-0.100000)"
+fill="currentColor" stroke="none">
+<path d="M10480 12525 c-17 -9 -117 -17 -305 -25 -398 -16 -582 -27 -594 -34
+-5 -4 -115 -9 -243 -12 -128 -3 -251 -9 -273 -14 -52 -12 -172 -20 -365 -26
+-85 -3 -180 -9 -210 -13 -30 -5 -108 -10 -172 -11 -65 -1 -164 -6 -220 -11
+-57 -6 -224 -12 -373 -15 -148 -3 -284 -10 -302 -15 -38 -12 -101 -16 -388
+-24 -115 -3 -237 -8 -270 -11 -33 -3 -203 -11 -377 -18 l-317 -11 -36 -35
+c-83 -80 -87 -266 -9 -420 41 -82 217 -220 280 -220 14 0 35 -5 47 -12 35 -19
+129 -29 322 -35 171 -5 231 -1 420 28 44 7 130 15 190 19 61 3 121 11 135 18
+14 6 81 16 150 22 69 5 157 14 195 19 39 5 124 14 190 21 66 6 158 18 205 26
+80 14 146 21 380 44 52 5 115 14 140 19 25 6 81 10 125 11 44 0 100 6 125 14
+61 18 182 28 199 17 17 -11 24 -287 9 -361 -10 -49 -11 -57 -35 -210 -8 -58
+-20 -111 -26 -119 -7 -7 -14 -39 -18 -70 -3 -31 -14 -83 -24 -116 -9 -33 -21
+-85 -26 -115 -6 -30 -14 -59 -18 -65 -9 -10 -18 -41 -60 -205 -12 -47 -27 -94
+-33 -105 -6 -11 -15 -36 -19 -55 -10 -47 -58 -189 -75 -222 -8 -14 -14 -34
+-14 -45 -1 -20 -34 -120 -44 -130 -3 -3 -6 -14 -6 -22 0 -9 -9 -33 -20 -54
+-11 -20 -20 -45 -20 -55 0 -10 -6 -26 -13 -37 -8 -11 -24 -53 -36 -92 -12 -40
+-26 -75 -32 -78 -5 -4 -9 -19 -9 -34 0 -15 -4 -31 -8 -36 -5 -6 -19 -39 -32
+-75 -13 -36 -27 -69 -31 -75 -12 -17 -69 -169 -69 -186 0 -9 -9 -28 -20 -42
+-11 -14 -20 -30 -20 -35 0 -18 -63 -176 -77 -193 -7 -8 -13 -23 -13 -31 0 -9
+-6 -29 -14 -45 -8 -15 -22 -46 -31 -68 -9 -22 -20 -48 -25 -57 -6 -10 -19 -45
+-31 -79 -12 -34 -28 -73 -35 -88 -8 -14 -14 -33 -14 -42 0 -9 -7 -22 -15 -29
+-8 -7 -15 -19 -15 -27 0 -8 -21 -58 -46 -111 -26 -53 -50 -106 -55 -117 -4
+-11 -18 -45 -30 -75 -12 -30 -28 -62 -36 -71 -7 -8 -13 -25 -13 -37 0 -11 -4
+-23 -9 -26 -4 -3 -16 -27 -26 -53 -10 -26 -25 -57 -35 -68 -10 -11 -21 -33
+-24 -50 -4 -16 -25 -66 -46 -110 -61 -127 -88 -189 -95 -218 -4 -15 -11 -27
+-15 -27 -5 0 -12 -10 -15 -22 -6 -20 -60 -133 -85 -178 -16 -30 -70 -150 -70
+-157 0 -3 -6 -14 -13 -22 -8 -9 -28 -52 -46 -96 -18 -44 -39 -87 -47 -96 -8
+-8 -14 -20 -14 -25 0 -8 -22 -50 -80 -157 -16 -28 -25 -45 -114 -222 -100
+-197 -171 -332 -184 -348 -8 -11 -73 -129 -124 -226 -10 -19 -22 -39 -28 -45
+-5 -5 -10 -16 -10 -24 0 -8 -9 -26 -19 -41 -11 -14 -43 -71 -71 -126 -29 -55
+-61 -109 -71 -121 -11 -11 -19 -25 -19 -31 0 -6 -8 -24 -17 -41 -19 -33 -75
+-46 -273 -61 -63 -5 -127 -14 -143 -20 -15 -6 -64 -13 -110 -16 -83 -6 -142
+-15 -254 -41 -34 -8 -90 -14 -123 -14 -35 0 -74 -6 -91 -15 -16 -9 -64 -20
+-107 -24 -42 -5 -113 -17 -157 -26 -44 -9 -105 -19 -135 -24 -30 -4 -64 -12
+-75 -18 -11 -6 -45 -14 -75 -17 -77 -10 -149 -26 -188 -42 -18 -8 -52 -14 -75
+-14 -23 0 -52 -7 -64 -15 -12 -8 -48 -19 -80 -24 -80 -13 -143 -28 -176 -40
+-16 -6 -41 -11 -55 -11 -15 0 -36 -6 -47 -14 -11 -7 -40 -17 -65 -21 -25 -4
+-79 -18 -120 -31 -41 -13 -87 -24 -102 -24 -15 0 -29 -4 -33 -9 -3 -6 -38 -19
+-78 -31 -39 -12 -92 -28 -116 -36 -25 -8 -53 -14 -63 -14 -10 0 -35 -9 -55
+-20 -21 -11 -45 -20 -53 -20 -18 0 -77 -21 -107 -38 -12 -7 -31 -12 -43 -12
+-12 0 -31 -6 -43 -12 -12 -7 -40 -18 -62 -24 -60 -17 -188 -63 -207 -74 -10
+-6 -23 -10 -29 -10 -6 0 -40 -13 -76 -30 -35 -16 -72 -30 -82 -30 -9 0 -26 -7
+-37 -15 -10 -8 -25 -15 -33 -15 -13 0 -81 -28 -123 -51 -10 -5 -26 -9 -37 -9
+-10 0 -24 -7 -31 -15 -7 -8 -16 -15 -21 -15 -5 0 -38 -13 -72 -30 -35 -16 -71
+-30 -79 -30 -8 0 -25 -9 -38 -20 -13 -11 -28 -20 -35 -20 -6 0 -35 -11 -63
+-25 -29 -14 -57 -25 -63 -25 -10 0 -39 -14 -89 -41 -8 -5 -35 -17 -60 -29 -25
+-11 -52 -24 -60 -29 -15 -10 -186 -99 -285 -148 -27 -14 -57 -29 -65 -33 -8
+-5 -35 -20 -60 -33 -25 -14 -61 -34 -80 -46 -19 -11 -48 -28 -65 -37 -65 -35
+-505 -329 -571 -382 -16 -12 -56 -44 -89 -69 -166 -130 -441 -393 -523 -501
+-15 -20 -37 -47 -50 -61 -45 -49 -153 -214 -208 -316 -20 -38 -43 -75 -50 -83
+-8 -7 -14 -19 -14 -27 0 -12 -49 -128 -73 -170 -6 -11 -14 -38 -18 -60 -4 -22
+-15 -65 -25 -95 -9 -30 -22 -89 -28 -130 -6 -41 -17 -85 -24 -97 -18 -32 -17
+-355 2 -391 7 -15 16 -54 20 -87 7 -62 18 -106 42 -163 8 -18 14 -45 14 -61 0
+-16 7 -34 15 -41 8 -7 15 -18 15 -25 0 -25 89 -185 156 -282 68 -99 310 -351
+387 -403 21 -14 50 -36 67 -51 16 -14 51 -36 77 -48 26 -13 55 -29 63 -36 26
+-21 128 -75 142 -75 8 0 19 -5 26 -12 12 -12 43 -25 147 -60 33 -11 74 -26 90
+-33 44 -20 193 -63 244 -71 24 -3 59 -13 77 -20 18 -8 55 -14 81 -14 27 0 64
+-5 83 -11 38 -12 241 -29 385 -34 156 -4 641 41 682 64 10 6 45 15 78 20 124
+21 178 32 196 41 10 6 28 10 41 10 13 0 41 9 63 20 22 11 47 20 57 20 9 0 27
+4 40 9 13 5 52 18 88 30 36 11 90 30 120 41 30 12 64 24 75 27 11 4 29 12 40
+20 11 7 27 13 36 13 9 0 22 6 28 14 7 8 23 17 36 20 23 6 230 101 295 135 126
+68 156 85 208 121 33 22 64 40 70 40 6 0 30 15 54 33 47 35 92 65 123 81 95
+50 505 366 739 571 185 161 568 543 732 730 147 168 216 249 242 283 15 20 32
+42 38 47 7 6 27 31 46 56 37 49 39 52 86 109 16 19 49 62 73 95 24 33 56 76
+71 95 62 81 158 212 158 216 0 3 26 40 58 82 31 42 66 91 76 107 10 17 37 54
+60 84 22 30 52 73 66 96 14 24 49 78 78 120 28 42 52 78 52 80 0 2 20 33 45
+69 25 37 45 70 45 75 0 6 19 38 43 73 59 87 167 258 167 264 0 3 20 36 45 74
+25 38 45 72 45 75 0 3 12 24 27 48 15 23 36 58 47 77 11 19 30 53 42 75 12 22
+35 63 49 90 15 28 38 64 51 82 13 17 24 38 25 45 0 7 18 40 39 73 22 33 48 79
+59 103 11 24 34 63 51 88 16 25 30 51 30 58 0 8 7 19 15 26 8 7 15 18 15 25 0
+34 33 41 194 44 88 1 192 9 230 16 76 14 675 32 718 22 19 -5 27 -18 42 -69 9
+-35 22 -70 27 -78 5 -8 14 -26 20 -40 22 -53 73 -146 88 -160 8 -8 26 -33 40
+-55 29 -45 210 -225 227 -225 6 0 24 -12 41 -28 18 -15 67 -45 110 -66 43 -22
+99 -50 124 -63 26 -12 55 -23 66 -23 10 0 35 -9 56 -20 20 -11 45 -20 54 -20
+10 0 35 -6 58 -14 90 -31 150 -38 355 -43 216 -5 266 -1 385 32 33 9 80 20
+105 24 25 4 54 12 65 18 40 22 166 73 180 73 8 0 18 6 22 14 4 7 26 23 48 35
+81 43 208 126 225 146 7 8 18 15 24 15 7 0 37 21 67 48 29 26 70 59 89 74 111
+84 473 469 645 685 32 40 61 73 65 73 4 0 11 10 17 23 6 12 47 71 92 130 44
+59 81 110 81 113 0 3 19 31 43 62 24 31 47 64 51 72 16 34 34 62 56 85 24 26
+30 35 69 106 13 24 36 60 51 79 15 19 42 61 59 93 18 32 41 67 53 79 11 11 25
+32 31 46 7 15 35 60 62 100 28 40 55 81 60 90 12 21 142 219 161 247 67 97
+114 167 114 170 0 2 20 33 45 69 25 37 45 69 45 72 0 3 21 38 48 78 56 87 119
+186 146 230 11 17 52 81 91 141 86 132 146 227 162 258 33 62 60 79 116 72 53
+-7 134 -25 197 -44 118 -35 142 -125 71 -261 -22 -41 -58 -111 -81 -155 -22
+-44 -44 -87 -49 -95 -20 -37 -36 -68 -58 -112 -13 -26 -28 -50 -33 -53 -6 -3
+-10 -13 -10 -21 0 -9 -11 -30 -24 -47 -13 -18 -38 -61 -55 -97 -17 -36 -45
+-87 -61 -115 -17 -27 -33 -57 -36 -65 -15 -37 -46 -98 -64 -125 -11 -16 -22
+-37 -26 -45 -26 -67 -69 -158 -80 -170 -7 -8 -16 -28 -20 -45 -3 -16 -18 -55
+-31 -85 -47 -104 -51 -115 -56 -140 -3 -14 -21 -70 -41 -125 -44 -118 -91
+-296 -101 -380 -4 -33 -13 -68 -21 -79 -25 -35 -20 -431 6 -487 11 -24 20 -54
+20 -67 1 -106 210 -360 350 -425 8 -4 29 -16 46 -26 17 -10 44 -22 62 -25 17
+-4 36 -14 43 -22 6 -8 21 -14 34 -14 12 0 53 -12 91 -26 65 -25 80 -27 247
+-27 124 -1 181 3 189 11 7 7 19 12 28 12 8 0 28 7 44 15 15 8 38 15 51 15 12
+0 28 7 35 15 7 8 18 15 24 15 19 0 157 95 213 147 121 112 323 314 387 388 39
+44 87 98 107 120 46 49 183 214 224 272 37 51 104 136 167 212 26 31 48 59 48
+64 0 4 35 53 78 108 82 109 127 170 170 234 15 22 32 44 39 48 7 4 13 12 13
+17 0 6 20 36 45 69 25 32 45 63 45 69 0 5 7 15 16 23 16 13 75 97 107 152 11
+18 27 41 36 52 19 22 71 102 71 109 0 3 29 48 65 101 36 52 65 98 65 100 0 3
+19 31 43 64 23 32 54 78 70 102 15 24 41 62 57 84 16 22 39 57 50 78 11 21 34
+57 51 80 39 53 168 252 193 298 10 19 27 43 36 54 10 11 37 52 61 90 24 39 48
+73 54 77 6 4 20 25 30 48 l18 40 58 0 c32 0 76 -6 96 -14 21 -7 64 -22 95 -32
+97 -30 143 -92 129 -170 -7 -36 -48 -132 -62 -144 -3 -3 -16 -27 -30 -55 -13
+-27 -35 -68 -48 -90 -27 -42 -81 -144 -151 -282 -22 -45 -45 -85 -51 -88 -5
+-4 -9 -12 -9 -20 0 -7 -30 -67 -67 -132 -124 -220 -247 -461 -258 -505 -4 -15
+-13 -32 -21 -39 -8 -6 -14 -19 -14 -29 0 -10 -13 -47 -30 -82 -16 -34 -30 -72
+-30 -84 0 -11 -7 -29 -15 -40 -8 -10 -15 -32 -15 -47 0 -16 -5 -38 -12 -50 -6
+-12 -15 -40 -19 -62 -21 -108 -32 -150 -44 -169 -7 -12 -15 -64 -18 -116 -4
+-52 -12 -119 -18 -148 -10 -40 -10 -73 -1 -145 6 -50 15 -126 18 -167 5 -50
+13 -83 25 -99 11 -13 19 -30 19 -38 0 -47 103 -197 192 -278 192 -175 422
+-259 713 -259 150 0 225 16 305 64 8 5 38 23 67 39 138 81 413 346 647 626 86
+102 145 165 156 165 6 0 10 -51 10 -122 1 -81 6 -137 15 -163 8 -22 15 -48 15
+-57 0 -10 21 -48 47 -85 25 -38 59 -86 74 -108 33 -49 158 -163 248 -227 36
+-26 71 -52 77 -57 6 -5 33 -19 60 -31 27 -12 68 -35 92 -51 24 -16 51 -29 62
+-29 10 0 31 -6 47 -14 52 -27 101 -46 117 -46 8 0 34 -7 56 -16 38 -15 44 -15
+83 0 24 9 52 16 63 16 27 0 149 63 204 105 25 19 52 38 60 42 8 3 22 13 31 22
+8 9 30 27 49 41 119 89 390 374 422 446 6 13 14 24 18 24 4 0 22 23 40 51 18
+28 54 78 79 110 25 32 66 88 91 124 25 37 52 74 61 83 8 10 31 40 50 67 19 28
+36 52 39 55 3 3 23 30 45 60 22 30 45 59 52 63 7 4 13 13 13 19 0 6 19 34 43
+62 24 28 46 59 50 69 4 10 11 15 17 12 12 -8 13 -52 1 -59 -4 -3 -11 -32 -15
+-63 -4 -32 -13 -67 -21 -77 -8 -11 -15 -34 -15 -50 0 -17 -7 -53 -15 -80 -8
+-27 -15 -65 -15 -83 0 -19 -5 -44 -11 -55 -14 -27 -14 -347 1 -362 5 -5 10
+-19 10 -31 0 -11 7 -33 15 -49 8 -15 15 -32 15 -36 0 -63 272 -311 390 -356 8
+-3 24 -10 35 -16 11 -6 33 -15 50 -19 16 -4 55 -17 85 -29 71 -29 206 -42 349
+-35 114 7 124 9 248 66 35 16 65 29 68 29 3 0 35 21 73 47 214 148 467 412
+732 762 130 171 130 171 130 -26 1 -118 4 -164 15 -183 8 -14 14 -33 15 -42 2
+-93 217 -368 354 -452 17 -11 61 -39 98 -63 37 -24 74 -43 82 -43 8 0 17 -4
+21 -9 3 -5 20 -13 37 -17 18 -3 39 -10 48 -15 83 -43 323 -67 359 -36 9 9 34
+20 56 26 122 33 519 409 693 656 24 33 72 98 107 145 35 47 90 123 121 169 32
+46 65 91 74 100 9 9 32 41 50 71 61 97 103 112 79 29 -32 -112 -14 -533 27
+-626 8 -17 14 -38 14 -46 0 -25 68 -148 116 -209 73 -93 220 -197 359 -253 22
+-9 47 -20 56 -25 9 -5 34 -12 55 -16 22 -4 53 -14 69 -23 45 -24 434 -24 461
+1 11 9 37 20 59 24 37 7 103 44 170 96 57 43 451 453 494 513 24 33 50 65 57
+71 8 6 40 45 72 87 104 137 173 218 181 213 5 -3 11 -29 14 -57 4 -28 10 -56
+15 -63 5 -6 12 -24 15 -41 7 -41 31 -103 45 -117 7 -7 12 -22 12 -34 0 -12 7
+-27 15 -34 8 -7 15 -18 15 -25 0 -20 105 -174 178 -260 108 -129 357 -333 427
+-351 14 -3 25 -10 25 -14 0 -5 10 -12 23 -16 12 -3 29 -12 37 -18 8 -7 35 -20
+60 -30 25 -10 54 -23 65 -29 11 -6 36 -14 55 -18 19 -4 54 -14 77 -23 23 -8
+72 -20 110 -26 37 -6 90 -18 116 -26 70 -23 287 -2 372 36 56 25 99 40 116 40
+10 0 22 6 26 13 8 12 32 26 118 70 22 11 49 28 60 38 11 9 45 35 76 56 143 96
+428 388 531 543 l24 35 134 2 c74 1 165 7 202 13 107 16 136 14 143 -12 27
+-89 175 -299 248 -349 17 -13 54 -42 82 -66 27 -24 53 -43 57 -43 4 0 26 -13
+50 -29 56 -37 138 -77 213 -103 33 -11 65 -24 70 -28 6 -4 28 -11 49 -15 22
+-3 49 -13 60 -21 11 -8 33 -14 49 -14 15 0 44 -7 64 -15 19 -8 53 -15 74 -15
+21 0 50 -5 66 -11 104 -40 825 -17 897 29 6 3 36 10 66 13 30 4 75 14 100 22
+25 8 68 22 95 31 84 26 125 42 137 54 7 7 16 12 21 12 59 0 365 217 442 315
+17 20 37 45 45 54 45 52 80 102 80 115 0 8 4 17 9 21 12 7 41 64 41 80 0 7 9
+24 20 38 11 14 20 36 20 50 0 13 7 44 16 68 22 60 22 324 -1 388 -8 24 -15 52
+-15 63 0 11 -6 34 -14 51 -53 125 -61 120 179 115 153 -3 196 -7 222 -21 18
+-9 42 -17 55 -17 48 0 186 -54 300 -117 39 -21 123 -97 167 -149 61 -74 76
+-101 125 -232 19 -50 22 -311 5 -377 -6 -22 -13 -51 -16 -65 -2 -14 -11 -39
+-19 -57 -8 -17 -14 -36 -14 -41 0 -6 -6 -23 -14 -39 -7 -15 -26 -55 -41 -88
+-34 -73 -101 -177 -169 -265 -58 -75 -244 -263 -285 -288 -15 -9 -52 -37 -83
+-61 -100 -79 -453 -261 -506 -261 -8 0 -23 -6 -31 -14 -18 -16 -195 -76 -224
+-76 -10 0 -31 -6 -45 -14 -15 -8 -49 -18 -77 -24 -27 -5 -75 -17 -105 -26 -30
+-10 -82 -20 -115 -22 -33 -3 -78 -12 -100 -20 -39 -14 -116 -28 -240 -44 -33
+-4 -69 -11 -80 -14 -11 -3 -76 -10 -145 -16 -69 -5 -152 -14 -185 -19 -135
+-22 -1586 -19 -1681 4 -32 8 -111 15 -174 15 -63 1 -173 6 -245 11 -242 19
+-379 28 -645 42 -146 8 -278 19 -293 26 -16 6 -81 11 -145 12 -64 0 -180 5
+-257 10 -152 11 -296 20 -740 43 -159 8 -337 20 -395 25 -58 6 -217 16 -355
+22 -137 6 -315 15 -395 20 -80 4 -275 14 -435 21 -159 7 -297 18 -305 23 -8 5
+-159 13 -335 18 -176 5 -345 10 -375 11 -747 36 -2312 39 -3050 5 -124 -5
+-373 -14 -555 -19 -181 -5 -348 -14 -370 -19 -22 -5 -148 -12 -280 -16 -132
+-4 -243 -9 -248 -12 -4 -2 -79 -9 -167 -14 -87 -5 -178 -13 -202 -19 -24 -5
+-97 -10 -163 -10 -66 0 -156 -7 -200 -15 -44 -9 -138 -18 -210 -21 -71 -3
+-141 -9 -155 -14 -14 -4 -72 -11 -130 -14 -58 -3 -121 -10 -140 -16 -19 -5
+-78 -10 -131 -10 -57 0 -113 -6 -140 -15 -24 -8 -102 -19 -174 -25 -178 -14
+-286 -27 -319 -40 -15 -5 -72 -10 -127 -10 -68 0 -107 -4 -122 -14 -12 -8 -76
+-19 -147 -25 -69 -6 -150 -16 -180 -21 -30 -5 -104 -15 -165 -21 -60 -6 -128
+-17 -150 -25 -23 -8 -54 -14 -70 -14 -50 0 -268 -30 -305 -42 -19 -7 -73 -15
+-120 -18 -47 -4 -112 -14 -145 -22 -33 -9 -107 -21 -165 -28 -58 -7 -122 -18
+-143 -26 -20 -8 -65 -14 -98 -14 -33 0 -72 -6 -87 -14 -15 -8 -58 -17 -97 -21
+-78 -7 -147 -21 -214 -41 -25 -8 -70 -14 -100 -14 -31 0 -68 -7 -84 -15 -15
+-8 -58 -19 -95 -24 -113 -18 -166 -29 -195 -40 -16 -6 -53 -11 -83 -11 -30 0
+-68 -7 -85 -15 -16 -9 -59 -20 -97 -25 -105 -14 -174 -27 -205 -39 -16 -6 -49
+-11 -75 -11 -26 0 -60 -7 -77 -16 -16 -8 -63 -19 -105 -24 -93 -11 -156 -24
+-193 -39 -16 -6 -56 -11 -91 -11 -34 0 -67 -5 -73 -11 -10 -10 -88 -28 -218
+-49 -27 -4 -63 -13 -78 -19 -16 -6 -53 -11 -83 -11 -30 0 -67 -6 -82 -14 -16
+-8 -61 -20 -102 -26 -168 -26 -278 -47 -345 -65 -56 -15 -152 -33 -235 -45
+-30 -4 -71 -13 -90 -19 -19 -6 -52 -11 -72 -11 -21 0 -55 -6 -75 -14 -21 -8
+-69 -18 -108 -24 -38 -6 -92 -16 -120 -22 -27 -6 -88 -15 -135 -21 -47 -6
+-107 -17 -135 -25 -48 -13 -113 -25 -257 -44 -38 -5 -72 -11 -77 -14 -5 -4
+-47 -11 -93 -16 -45 -5 -105 -14 -133 -20 -27 -5 -104 -17 -170 -26 -66 -8
+-138 -19 -160 -24 -22 -5 -85 -12 -140 -15 -55 -4 -116 -11 -135 -17 -19 -5
+-107 -16 -195 -23 -88 -8 -176 -16 -195 -19 -19 -3 -82 -8 -140 -11 -58 -4
+-123 -8 -145 -10 -139 -11 -525 -14 -670 -5 -289 19 -518 46 -556 66 -16 8
+-49 14 -74 14 -26 0 -79 11 -118 24 -40 13 -88 27 -107 31 -19 4 -42 13 -50
+20 -8 7 -28 15 -44 19 -25 6 -66 22 -136 55 -213 98 -413 274 -471 417 -33 79
+-48 132 -49 164 0 19 -7 46 -15 60 -19 33 -19 114 0 176 8 27 15 65 15 84 0
+40 25 117 57 175 12 22 32 57 44 79 11 21 45 68 75 104 30 36 54 71 54 77 0
+40 -84 59 -138 31 -15 -7 -45 -17 -67 -21 -22 -4 -44 -10 -50 -14 -5 -4 -32
+-16 -60 -26 -27 -10 -57 -23 -65 -30 -8 -7 -42 -27 -75 -45 -143 -78 -316
+-236 -432 -396 -59 -80 -153 -256 -153 -285 0 -9 -7 -22 -15 -29 -8 -7 -15
+-26 -15 -43 0 -17 -6 -49 -14 -72 -61 -178 -48 -406 37 -657 31 -91 102 -208
+188 -311 58 -70 246 -247 262 -247 4 0 31 -18 60 -39 29 -22 88 -58 132 -81
+44 -22 87 -45 95 -50 8 -4 56 -23 105 -41 50 -18 96 -37 104 -43 17 -13 152
+-53 236 -69 33 -7 70 -18 82 -25 12 -6 37 -12 57 -12 19 0 47 -5 63 -11 29
+-11 64 -16 288 -43 72 -9 144 -21 161 -26 72 -24 1071 -11 1113 14 3 2 72 7
+153 10 80 4 159 10 175 15 15 5 71 12 123 14 52 3 108 10 123 16 16 6 61 11
+100 11 40 0 94 7 121 15 28 8 86 20 130 25 45 6 106 15 136 20 30 6 96 16 147
+23 51 8 98 19 105 24 7 6 40 14 73 18 75 8 146 22 205 41 25 8 62 14 82 14 21
+0 58 7 83 15 25 9 73 20 107 25 79 11 143 25 188 39 19 6 58 11 85 11 28 0 56
+5 62 11 6 6 45 17 87 25 42 8 111 21 153 30 43 9 103 19 133 23 30 3 61 10 69
+15 13 8 55 17 226 46 28 5 66 14 85 19 19 6 48 11 63 11 16 0 43 7 60 15 18 7
+64 19 102 25 39 5 90 14 115 19 25 4 74 14 110 20 36 7 85 18 110 26 25 7 70
+16 100 20 30 3 97 17 148 31 52 13 111 24 133 24 21 0 53 6 71 14 18 8 65 18
+103 24 39 5 106 19 149 31 44 11 98 21 121 21 24 0 58 7 77 15 33 13 93 26
+208 44 25 4 55 13 67 19 12 7 47 12 78 12 31 0 68 6 83 14 25 13 87 26 222 46
+30 5 71 13 90 19 19 6 50 11 68 11 18 0 43 5 55 12 12 6 58 18 102 25 44 7
+106 17 137 22 32 5 63 13 69 17 6 4 39 10 73 14 33 4 81 12 106 18 42 10 84
+19 200 42 25 5 81 14 125 20 44 6 105 18 135 26 30 8 87 19 125 25 39 6 93 15
+120 19 28 5 84 13 125 20 41 6 98 17 125 25 28 7 88 19 135 25 160 21 198 28
+210 35 6 4 55 11 108 15 53 5 124 15 157 24 33 8 107 20 165 27 58 6 130 18
+160 25 30 8 85 14 123 14 37 0 80 6 95 14 15 7 70 16 122 19 52 4 111 11 130
+17 19 5 57 10 85 10 27 1 77 7 110 15 33 8 93 15 133 15 41 0 97 7 125 15 29
+8 104 19 167 25 204 18 304 30 334 40 16 6 80 10 143 10 76 0 123 4 141 14 17
+8 82 16 168 20 78 4 157 11 175 16 19 6 70 10 114 10 44 0 96 5 115 11 19 5
+105 12 190 15 85 2 196 11 245 19 50 8 185 20 300 25 331 16 523 28 610 38 44
+6 176 11 293 12 118 0 224 5 237 10 36 14 140 19 455 25 162 3 410 10 550 16
+520 22 2918 -3 3115 -32 39 -5 239 -14 445 -19 206 -4 429 -13 495 -20 66 -6
+208 -13 315 -15 447 -8 905 -26 1055 -40 148 -13 1446 -31 2115 -28 228 0 618
+17 640 26 8 4 87 14 175 23 336 33 460 49 525 69 25 7 78 16 118 20 39 4 75
+11 78 16 3 5 18 9 33 9 16 0 48 7 71 15 23 8 60 15 82 15 21 0 49 6 61 14 12
+7 45 16 72 20 28 3 75 16 105 27 30 12 76 25 101 29 26 5 55 13 65 18 24 12
+168 60 213 72 19 5 37 12 40 17 3 4 44 23 91 41 47 18 92 37 100 43 8 5 26 14
+40 19 111 45 285 138 341 181 19 15 50 35 69 45 41 22 30 14 180 140 184 155
+275 254 402 439 52 75 158 278 158 302 0 6 7 24 15 39 8 16 15 37 15 47 0 10
+6 30 13 45 13 26 20 52 53 217 16 83 19 279 5 319 -5 11 -11 47 -15 78 -4 31
+-16 81 -27 110 -11 29 -24 64 -29 78 -4 14 -16 41 -26 60 -9 19 -24 49 -33 65
+-24 48 -35 67 -51 86 -8 10 -37 46 -65 81 -51 65 -164 172 -224 211 -19 12
+-46 30 -60 40 -14 9 -63 35 -108 57 -45 23 -85 45 -88 50 -3 6 -16 10 -29 10
+-12 0 -26 4 -31 8 -9 7 -40 19 -155 62 -19 7 -60 16 -90 20 -30 5 -97 18 -149
+29 -83 18 -128 21 -363 21 l-269 0 -30 32 c-16 18 -29 38 -29 45 0 6 -13 38
+-29 70 -51 101 -61 125 -61 153 0 15 -7 33 -15 40 -8 7 -15 20 -15 29 0 9 -14
+57 -31 106 l-31 90 -1 245 -1 245 33 100 c18 55 38 114 46 130 39 88 52 113
+78 146 15 20 27 40 27 44 0 22 143 173 210 222 72 52 185 113 211 113 14 0 34
+6 45 14 11 8 54 18 95 22 47 4 83 13 96 23 49 40 80 171 52 223 -7 12 -18 48
+-25 80 -40 172 -185 344 -337 402 -104 39 -333 20 -442 -38 -16 -9 -36 -16
+-44 -16 -18 0 -111 -51 -133 -72 -10 -10 -23 -18 -30 -18 -26 0 -143 -97 -266
+-220 -133 -133 -234 -266 -328 -432 -7 -11 -17 -25 -23 -31 -6 -6 -11 -18 -11
+-26 0 -9 -20 -56 -45 -106 -25 -49 -45 -100 -45 -113 0 -13 -6 -36 -14 -50
+-22 -43 -34 -92 -41 -167 -9 -102 -34 -153 -150 -305 -50 -65 -62 -81 -92
+-123 -16 -21 -42 -55 -59 -75 -17 -21 -33 -42 -35 -49 -2 -7 -28 -43 -57 -80
+-29 -37 -95 -126 -147 -198 -52 -71 -101 -137 -108 -145 -8 -8 -33 -42 -56
+-75 -58 -83 -153 -206 -182 -234 -9 -9 -34 -39 -55 -67 -41 -53 -114 -145
+-142 -179 -10 -11 -52 -63 -94 -116 -74 -92 -240 -259 -258 -259 -8 0 -105
+-60 -127 -79 -7 -6 -34 -18 -60 -27 -26 -9 -55 -22 -63 -29 -8 -7 -26 -15 -40
+-18 -14 -3 -46 -13 -72 -22 -26 -10 -54 -15 -63 -11 -27 10 -22 24 59 159 18
+31 86 157 133 247 13 25 27 52 32 60 71 132 161 322 161 341 0 8 7 23 15 33 8
+11 15 26 15 33 0 7 11 36 25 65 14 28 25 59 25 67 0 9 9 30 20 46 11 17 20 39
+20 51 0 11 4 24 9 30 10 11 37 96 46 148 4 22 13 49 21 60 8 11 14 36 14 54 0
+19 6 57 14 85 35 135 51 401 27 481 -5 17 -16 54 -25 82 -9 29 -16 57 -16 64
+0 7 -24 54 -54 104 -57 96 -188 226 -228 226 -10 0 -18 4 -18 10 0 5 -12 13
+-27 16 -16 4 -52 18 -81 31 -30 13 -84 26 -125 29 -86 8 -102 20 -153 113 -62
+112 -185 237 -289 292 -22 12 -59 34 -83 50 -24 16 -47 29 -51 29 -5 0 -33 11
+-62 24 -30 13 -70 27 -89 31 -19 4 -43 14 -52 22 -28 25 -443 25 -481 1 -14
+-10 -38 -18 -52 -18 -14 0 -54 -14 -88 -30 -35 -17 -69 -30 -74 -30 -6 0 -16
+-6 -22 -14 -7 -8 -24 -17 -39 -21 -15 -4 -41 -17 -59 -31 -17 -13 -34 -24 -37
+-24 -10 0 -164 -107 -231 -162 -113 -91 -269 -261 -400 -435 -40 -54 -79 -105
+-87 -113 -7 -9 -25 -34 -38 -55 -13 -22 -26 -42 -29 -45 -13 -12 -51 -70 -51
+-78 0 -5 -9 -20 -19 -33 -26 -33 -54 -80 -96 -164 -20 -38 -43 -77 -51 -86 -8
+-8 -14 -21 -14 -28 0 -7 -14 -39 -30 -73 -17 -33 -30 -66 -30 -73 0 -7 -6 -18
+-14 -24 -8 -7 -24 -38 -35 -69 -38 -108 -47 -130 -58 -143 -6 -8 -13 -30 -16
+-49 -3 -19 -22 -82 -42 -140 -21 -58 -41 -123 -45 -145 -4 -22 -17 -75 -29
+-117 -11 -43 -21 -91 -21 -107 0 -32 -138 -218 -279 -375 -14 -17 -44 -53 -66
+-81 -22 -29 -68 -85 -103 -126 -35 -41 -73 -85 -84 -99 -103 -123 -165 -198
+-223 -270 -37 -47 -81 -98 -97 -114 -15 -17 -28 -33 -28 -37 0 -17 -192 -214
+-268 -274 -93 -75 -122 -80 -179 -30 l-28 23 -1 149 c-1 91 4 163 11 188 7 22
+20 67 30 100 9 33 23 80 31 105 8 25 14 57 14 72 0 15 6 42 14 60 8 18 22 69
+32 113 10 44 23 87 30 95 6 8 14 41 18 72 3 32 10 68 15 80 5 13 13 39 19 58
+38 133 56 189 68 218 8 18 14 41 14 52 0 10 5 22 10 25 6 3 10 18 10 33 0 15
+9 44 20 65 11 20 20 48 20 61 0 14 4 27 9 30 5 4 17 32 26 64 9 31 25 75 35
+97 10 22 33 87 51 145 18 58 39 111 46 118 7 7 13 22 13 33 0 16 14 52 75 184
+7 17 19 48 26 70 6 22 27 71 45 109 19 37 34 73 34 79 0 6 24 60 54 121 29 61
+64 136 77 166 12 30 28 62 36 71 7 8 13 22 13 30 0 8 40 95 89 194 49 99 106
+215 126 258 21 42 42 80 46 83 5 3 9 13 9 23 0 20 66 157 80 166 6 3 10 14 10
+23 0 20 66 148 81 157 5 4 9 14 9 23 0 9 21 59 46 112 41 84 60 123 103 220 6
+14 15 32 21 40 5 8 24 47 41 85 17 39 37 77 44 85 7 8 27 51 45 95 18 44 38
+87 46 96 8 8 14 20 14 26 0 11 23 62 51 113 11 19 38 73 62 120 23 47 45 87
+49 90 10 8 78 139 78 150 0 5 12 26 26 47 14 21 36 61 50 88 13 28 28 57 32
+65 9 16 20 36 59 110 13 25 27 52 32 60 4 8 16 31 27 50 10 19 28 53 40 75 13
+22 41 76 64 120 23 44 45 87 50 95 67 124 73 154 39 202 -22 30 -106 90 -164
+117 -69 32 -278 52 -344 33 -81 -22 -128 -34 -161 -39 -19 -3 -42 -11 -50 -17
+-8 -7 -37 -22 -65 -35 -85 -41 -265 -217 -265 -260 0 -6 -11 -30 -25 -52 -14
+-22 -30 -50 -35 -62 -6 -12 -14 -29 -18 -37 -5 -8 -23 -42 -39 -75 -29 -56
+-45 -88 -82 -160 -8 -16 -25 -48 -38 -70 -12 -22 -28 -51 -33 -65 -6 -13 -23
+-47 -37 -75 -15 -27 -49 -94 -77 -149 -96 -184 -136 -261 -145 -276 -6 -8 -26
+-49 -46 -90 -20 -41 -78 -156 -129 -255 -51 -99 -110 -214 -131 -255 -21 -41
+-42 -82 -46 -90 -12 -23 -65 -132 -77 -160 -7 -14 -16 -32 -20 -40 -5 -8 -15
+-28 -24 -45 -8 -16 -20 -39 -26 -50 -7 -11 -16 -31 -22 -45 -5 -14 -14 -32
+-18 -40 -5 -8 -17 -28 -26 -45 -9 -16 -26 -49 -37 -72 -11 -23 -24 -45 -29
+-48 -6 -3 -10 -17 -10 -30 0 -13 -4 -26 -9 -30 -5 -3 -27 -40 -48 -81 -21 -42
+-43 -78 -49 -81 -6 -2 -47 20 -91 50 -44 30 -103 67 -131 82 -29 15 -55 31
+-58 36 -3 5 -13 9 -23 9 -10 0 -38 10 -62 23 -42 22 -130 52 -229 76 -25 7
+-70 18 -100 26 -96 25 -310 19 -400 -10 -41 -14 -83 -25 -93 -25 -10 0 -31 -6
+-45 -14 -68 -34 -158 -76 -165 -76 -16 0 -196 -132 -292 -214 -142 -122 -274
+-263 -427 -454 -102 -128 -299 -413 -337 -489 -11 -23 -26 -45 -31 -48 -6 -4
+-15 -17 -21 -28 -5 -12 -13 -29 -18 -37 -4 -8 -16 -31 -27 -50 -10 -19 -28
+-53 -41 -75 -12 -22 -46 -87 -74 -145 -56 -111 -97 -171 -178 -260 -28 -30
+-51 -59 -51 -65 0 -6 -14 -24 -31 -41 -17 -16 -51 -55 -76 -87 -24 -31 -63
+-77 -85 -102 -23 -25 -50 -58 -62 -74 -12 -16 -75 -93 -142 -172 -67 -79 -149
+-178 -183 -219 -35 -41 -88 -104 -119 -139 -32 -35 -64 -74 -72 -86 -40 -59
+-280 -319 -360 -390 -30 -27 -74 -66 -97 -88 -23 -22 -52 -46 -63 -54 -11 -8
+-35 -28 -53 -44 -50 -47 -132 -99 -155 -99 -11 0 -32 -4 -47 -10 -31 -12 -78
+8 -95 41 -32 58 5 280 67 401 7 14 13 34 13 45 0 20 32 108 43 119 4 4 7 14 7
+22 0 8 9 33 19 56 44 95 81 190 81 206 0 10 7 23 15 30 8 7 15 21 15 30 0 10
+11 40 24 67 14 26 27 60 31 75 4 15 13 32 21 39 8 6 14 17 14 23 0 6 18 45 40
+86 21 41 46 89 53 105 41 86 101 204 119 235 11 19 31 53 42 75 12 22 38 65
+58 96 52 81 78 146 78 193 0 78 -104 230 -239 349 -46 40 -45 67 3 67 11 0 34
+7 50 15 15 8 35 15 44 15 18 0 159 67 166 79 3 5 18 12 33 16 16 3 42 17 60
+31 17 13 36 24 42 24 5 0 14 6 18 13 4 7 21 21 37 31 55 35 157 149 182 202
+27 59 32 135 10 153 -8 7 -17 28 -21 49 -18 100 -118 233 -285 382 -50 44
+-233 170 -270 185 -60 25 -158 72 -171 82 -8 7 -27 13 -40 13 -14 0 -29 4 -35
+9 -14 13 -131 51 -158 51 -13 0 -41 8 -62 17 -54 24 -487 24 -531 -1 -15 -8
+-64 -22 -108 -31 -89 -19 -175 -46 -220 -69 -16 -9 -36 -16 -44 -16 -7 0 -34
+-11 -60 -24 -25 -13 -94 -47 -153 -76 -60 -29 -108 -57 -108 -61 0 -5 -6 -9
+-13 -9 -17 0 -219 -134 -300 -198 -199 -158 -481 -427 -575 -547 -12 -16 -40
+-48 -61 -70 -20 -22 -56 -65 -79 -95 -23 -30 -59 -76 -80 -102 -66 -83 -117
+-151 -122 -163 -3 -6 -11 -18 -18 -26 -15 -16 -70 -95 -109 -158 -16 -24 -46
+-71 -68 -105 -22 -34 -49 -78 -59 -97 -22 -39 -84 -138 -139 -219 -37 -55 -90
+-121 -172 -215 -24 -27 -85 -104 -135 -170 -51 -66 -100 -127 -110 -135 -10
+-8 -41 -46 -70 -85 -29 -38 -60 -77 -70 -85 -10 -8 -51 -55 -93 -105 -41 -49
+-153 -174 -248 -277 -297 -318 -504 -497 -626 -541 -21 -8 -45 -17 -53 -21 -9
+-3 -27 4 -44 17 -28 23 -28 24 -27 127 1 113 23 264 42 287 7 8 16 33 20 56 7
+43 54 188 70 219 5 10 13 38 19 64 6 25 19 64 30 87 11 22 20 48 20 56 0 9 7
+30 16 46 19 37 74 176 74 190 1 6 9 28 20 50 11 22 19 44 20 49 0 10 13 39 83
+186 22 47 47 101 55 120 8 19 19 42 23 50 5 8 15 29 23 45 46 98 67 142 75
+155 5 8 20 38 34 65 43 86 72 138 100 182 15 24 27 45 27 48 0 4 15 26 33 50
+34 45 58 84 92 146 12 20 34 54 50 75 17 22 38 54 48 73 10 19 31 52 45 75 44
+67 61 132 61 233 1 50 -3 94 -8 97 -4 3 -11 19 -14 35 -14 70 -136 200 -231
+247 -28 13 -58 29 -66 33 -37 21 -119 41 -165 41 -27 0 -66 4 -85 9 -19 5
+-178 11 -352 14 -392 5 -385 2 -327 119 16 35 39 77 49 93 11 17 22 37 26 45
+3 8 32 68 65 133 32 64 59 126 59 136 0 10 7 21 15 25 8 3 15 16 15 30 0 14 4
+27 9 30 5 3 16 29 26 58 9 29 25 71 35 93 43 93 70 178 70 218 0 86 -56 185
+-142 252 -21 17 -46 36 -54 44 -22 20 -124 67 -163 76 -18 4 -44 13 -59 21
+-35 18 -113 18 -138 -1 -10 -8 -27 -15 -38 -15 -31 0 -137 -62 -162 -95 -66
+-86 -115 -155 -139 -200 -16 -27 -40 -68 -54 -90 -14 -22 -42 -75 -63 -117
+-21 -42 -42 -79 -48 -83 -5 -3 -10 -16 -10 -29 0 -12 -7 -31 -15 -42 -8 -10
+-15 -26 -15 -35 0 -9 -7 -30 -15 -45 -8 -16 -15 -36 -15 -44 0 -8 -7 -24 -15
+-34 -8 -11 -15 -31 -15 -46 0 -14 -11 -60 -25 -102 -45 -138 -55 -350 -19
+-420 20 -40 96 -93 151 -107 87 -22 98 -50 47 -116 -13 -18 -24 -36 -24 -40 0
+-5 -7 -17 -17 -27 -18 -20 -32 -43 -65 -108 -13 -25 -28 -49 -34 -55 -10 -9
+-62 -93 -78 -125 -9 -19 -23 -42 -70 -114 -21 -33 -41 -66 -44 -75 -3 -8 -25
+-44 -49 -78 -24 -35 -43 -67 -44 -71 0 -4 -18 -32 -39 -62 -21 -30 -56 -82
+-76 -115 -21 -33 -64 -96 -96 -140 -31 -44 -79 -111 -105 -148 -165 -236 -376
+-509 -513 -667 -27 -30 -59 -68 -71 -85 -30 -39 -147 -173 -180 -206 -14 -14
+-33 -36 -41 -48 -30 -43 -387 -429 -474 -512 -55 -53 -135 -124 -221 -195
+-133 -110 -247 -126 -273 -37 -22 71 0 286 36 355 8 15 14 40 14 57 0 16 6 42
+14 58 8 15 22 55 32 88 9 33 23 69 30 80 8 11 14 26 14 33 0 8 6 28 14 45 20
+47 34 88 41 124 3 17 12 34 19 36 7 3 16 21 19 39 5 36 50 146 76 188 5 8 19
+40 31 70 12 30 34 80 47 110 14 30 29 64 33 75 14 35 140 301 160 338 14 24
+19 34 97 187 37 74 74 141 81 148 6 7 12 18 12 23 0 6 11 25 24 42 13 18 27
+42 30 54 4 11 13 24 21 27 8 3 15 14 15 24 0 10 9 27 21 38 12 10 29 35 39 54
+10 19 39 66 65 105 73 107 88 154 88 266 1 75 -3 102 -16 122 -9 15 -17 31
+-17 38 0 23 -153 189 -174 189 -4 0 -22 11 -39 23 -47 35 -115 67 -140 67 -13
+0 -28 5 -35 12 -24 24 -328 43 -759 47 -130 1 -133 4 -83 78 17 24 30 50 30
+57 0 8 7 19 15 26 8 7 15 18 15 25 0 13 52 115 76 150 8 11 14 28 14 37 0 10
+11 36 25 58 14 22 25 46 25 53 0 8 8 25 18 38 10 13 24 40 32 59 7 19 22 55
+33 80 38 85 46 105 71 176 59 169 44 236 -79 360 -73 73 -201 154 -246 154
+-13 1 -35 7 -49 15 -37 21 -115 18 -189 -7 -78 -26 -211 -148 -251 -230 -13
+-27 -27 -48 -32 -48 -5 0 -13 -10 -18 -22 -5 -13 -26 -50 -45 -83 -20 -33 -53
+-97 -76 -142 -22 -45 -44 -85 -49 -88 -6 -3 -10 -14 -10 -24 0 -10 -11 -39
+-25 -65 -14 -26 -25 -55 -25 -64 0 -10 -6 -27 -14 -38 -13 -18 -30 -65 -65
+-179 -5 -16 -15 -78 -22 -137 -28 -235 38 -352 214 -383 27 -4 37 -11 37 -25
+0 -20 -76 -166 -91 -176 -5 -3 -9 -12 -9 -20 0 -8 -12 -33 -27 -57 -15 -23
+-32 -51 -38 -62 -55 -100 -88 -155 -100 -165 -8 -7 -15 -17 -15 -23 0 -13 -62
+-111 -73 -116 -5 -2 -13 -13 -18 -25 -19 -42 -140 -229 -221 -340 -24 -32 -45
+-64 -48 -71 -3 -7 -24 -39 -48 -71 -23 -32 -76 -106 -117 -164 -113 -159 -336
+-449 -448 -583 -10 -12 -52 -65 -94 -117 -42 -52 -119 -144 -172 -203 -53 -60
+-114 -129 -136 -154 -71 -81 -308 -313 -380 -371 -38 -31 -73 -62 -78 -69 -4
+-6 -28 -25 -55 -42 -26 -17 -58 -39 -72 -50 -50 -39 -235 -154 -255 -159 -11
+-3 -27 -11 -35 -18 -22 -19 -171 -74 -200 -74 -14 0 -37 -8 -50 -17 -21 -15
+-49 -18 -195 -18 -164 0 -172 1 -227 27 -89 42 -198 163 -198 218 0 12 -6 31
+-12 43 -52 93 -56 463 -5 525 6 8 14 35 18 60 14 93 36 187 48 207 13 21 157
+95 184 95 8 0 20 6 26 14 7 8 23 17 37 20 14 4 43 18 65 31 21 14 47 25 58 25
+11 0 22 4 25 9 3 4 40 25 83 46 43 21 85 42 93 47 8 4 22 11 30 14 14 5 26 11
+100 49 14 7 50 24 80 39 50 23 112 56 150 77 8 5 24 13 35 18 11 5 37 21 58
+35 21 14 40 26 42 26 2 0 23 13 47 29 24 16 61 39 83 50 107 58 514 343 550
+386 6 7 37 34 70 61 215 176 409 398 439 504 4 14 14 40 23 59 21 47 21 257 0
+300 -8 17 -19 45 -22 63 -10 45 -60 152 -79 167 -9 8 -16 18 -16 23 0 44 -284
+338 -327 338 -6 0 -16 6 -20 13 -4 7 -28 24 -53 36 -60 31 -85 45 -101 58 -8
+5 -25 13 -39 16 -14 3 -56 17 -94 31 -38 14 -81 26 -96 26 -15 0 -44 7 -63 15
+-48 20 -222 20 -274 1 -21 -8 -56 -17 -78 -21 -40 -6 -68 -14 -155 -42 -186
+-60 -434 -234 -689 -483 -14 -14 -71 -75 -126 -135 -54 -61 -102 -112 -105
+-115 -31 -26 -263 -330 -316 -415 -21 -33 -41 -63 -46 -66 -10 -7 -54 -82 -71
+-121 -6 -16 -15 -28 -19 -28 -5 0 -13 -10 -19 -22 -5 -13 -25 -50 -44 -83 -18
+-33 -52 -96 -75 -140 -22 -44 -45 -87 -50 -95 -5 -8 -26 -50 -46 -93 -21 -43
+-41 -80 -46 -83 -4 -3 -8 -18 -8 -33 0 -16 -6 -34 -13 -40 -8 -6 -22 -37 -32
+-68 -11 -32 -25 -65 -32 -74 -7 -8 -13 -24 -13 -35 0 -10 -11 -41 -24 -69 -25
+-52 -51 -125 -66 -185 -42 -172 -49 -203 -59 -287 -5 -39 -12 -77 -16 -83 -4
+-6 -10 -53 -14 -103 l-6 -92 -397 -3 c-267 -1 -398 1 -398 8 0 9 9 30 31 70 8
+13 18 35 50 105 5 11 13 27 18 35 5 8 25 49 45 90 20 41 40 82 45 90 5 8 26
+49 46 90 20 41 40 82 45 90 4 8 25 50 46 93 21 43 42 80 46 83 4 3 8 13 8 23
+0 10 20 55 45 100 25 45 45 84 45 88 0 12 72 153 81 159 5 3 9 12 9 19 0 8 20
+56 44 107 25 51 60 127 80 170 19 42 39 79 45 83 6 3 11 15 11 27 0 17 34 93
+72 158 8 15 14 29 27 65 4 11 24 54 44 95 21 41 37 79 37 84 0 5 14 38 30 73
+17 34 30 67 30 72 0 5 7 14 15 21 8 7 15 18 15 26 0 13 49 127 76 176 7 14 14
+33 14 42 0 9 20 58 45 108 25 51 45 98 45 106 0 8 10 35 23 61 53 106 67 137
+67 150 0 8 14 43 30 78 17 34 30 69 30 76 0 7 7 22 15 33 8 10 15 26 15 35 0
+9 13 43 30 75 16 32 30 66 30 74 0 8 7 24 15 34 8 11 15 30 15 42 0 13 4 25 9
+29 5 3 19 38 32 78 12 39 28 81 35 92 8 11 14 26 14 34 0 8 11 37 24 65 13 28
+26 67 30 87 4 21 13 42 21 49 8 7 15 21 15 32 0 11 6 34 14 51 7 18 22 59 32
+92 10 33 24 67 31 76 7 8 13 22 13 30 0 8 12 46 26 84 14 39 28 81 31 95 3 14
+11 32 18 40 7 8 15 31 18 50 3 19 22 80 42 135 20 55 39 111 42 125 2 14 10
+39 18 55 23 54 37 99 43 135 2 19 11 44 18 55 8 11 14 30 14 43 0 13 5 33 11
+44 7 12 22 64 35 117 13 52 28 99 34 105 5 5 10 28 10 49 0 34 15 93 41 162
+16 43 60 289 75 416 4 38 1 73 -10 111 -9 31 -16 67 -16 80 0 22 -46 122 -85
+184 -37 58 -85 111 -145 159 -33 26 -58 51 -55 55 2 4 32 10 65 13 34 4 69 11
+78 16 9 5 96 12 191 15 96 4 211 11 255 17 45 5 133 9 196 9 63 0 149 5 190
+11 114 16 900 18 980 3 97 -18 214 -33 315 -39 104 -7 132 6 216 104 73 85
+107 284 61 360 -45 75 -146 131 -233 131 -29 0 -51 6 -59 15 -17 21 -1890 21
+-1930 0z m11906 -4297 c68 -77 73 -222 11 -333 -6 -11 -14 -38 -18 -60 -7 -40
+-21 -82 -46 -142 -7 -17 -13 -37 -13 -45 0 -8 -7 -23 -15 -34 -8 -10 -15 -33
+-15 -51 0 -17 -6 -44 -14 -60 -8 -15 -19 -41 -25 -56 -14 -36 -37 -44 -75 -24
+-54 27 -97 37 -158 37 -54 0 -62 -3 -89 -32 -16 -18 -29 -37 -29 -42 0 -5 -12
+-25 -27 -45 -16 -20 -84 -119 -152 -221 -68 -102 -127 -188 -133 -191 -5 -3
+-23 -26 -41 -52 -36 -52 -208 -277 -291 -382 -31 -38 -64 -81 -73 -95 -9 -14
+-38 -50 -64 -80 -25 -30 -64 -78 -85 -106 -36 -47 -201 -244 -269 -323 -17
+-19 -50 -57 -74 -85 -80 -93 -314 -338 -426 -445 -60 -58 -130 -127 -155 -152
+-49 -50 -209 -185 -252 -212 -39 -24 -156 -24 -166 1 -11 28 -7 164 7 212 55
+192 76 257 88 271 7 8 13 23 13 32 0 8 13 44 29 79 15 35 31 70 35 78 3 8 10
+23 16 33 5 9 15 25 20 35 6 9 15 28 21 42 14 34 68 141 80 160 5 8 16 31 24
+50 9 19 19 42 25 50 5 8 35 59 67 113 32 54 63 105 68 115 6 9 23 36 38 59 15
+24 27 45 27 48 0 9 65 100 78 108 6 4 12 14 12 21 0 8 20 41 44 73 24 33 55
+80 68 104 14 24 47 74 74 110 27 36 56 76 64 89 8 13 33 46 56 74 22 28 45 59
+50 68 5 9 32 41 59 71 28 30 66 77 85 103 37 51 442 462 497 505 17 13 84 67
+150 120 116 94 247 189 262 189 4 0 12 5 19 12 15 15 143 86 242 134 41 20 82
+40 90 45 88 53 250 68 286 27z m8009 -132 c0 -14 -14 -24 -60 -38 -70 -22 -68
+-21 -120 -53 -22 -13 -56 -32 -75 -43 -75 -42 -315 -278 -368 -362 -9 -14 -33
+-47 -53 -75 -20 -27 -54 -81 -74 -120 -21 -38 -44 -77 -51 -86 -8 -8 -14 -21
+-14 -27 0 -7 -4 -20 -10 -30 -5 -9 -18 -37 -28 -62 -30 -72 -31 -74 -41 -90
+-14 -21 -61 -167 -70 -215 -4 -23 -11 -47 -16 -55 -6 -8 -13 -44 -16 -80 -4
+-36 -12 -83 -18 -105 -14 -52 -14 -380 0 -425 5 -19 14 -69 18 -110 11 -100
+69 -261 136 -375 19 -33 39 -69 44 -80 10 -21 74 -103 135 -173 18 -21 17 -22
+-25 -73 -120 -143 -325 -351 -409 -414 -23 -16 -46 -35 -53 -40 -37 -31 -94
+-73 -107 -78 -17 -8 -39 -22 -93 -59 -22 -16 -47 -28 -56 -28 -9 0 -25 -6 -36
+-14 -56 -38 -125 -50 -184 -31 -59 18 -131 76 -131 105 0 8 -6 24 -14 35 -53
+78 -53 632 0 794 7 25 14 59 14 77 0 18 5 45 11 61 13 31 25 82 40 162 5 29
+16 63 24 75 8 11 15 28 15 36 0 23 58 199 75 232 8 14 15 35 15 47 0 20 33
+101 71 173 10 20 19 42 19 49 0 7 13 40 29 73 16 34 31 68 35 76 3 8 10 22 15
+30 5 8 26 49 46 90 20 41 40 82 45 90 4 8 23 44 41 80 18 36 38 69 46 73 7 4
+13 15 13 24 0 9 11 30 24 47 13 17 26 41 30 54 4 12 11 22 15 22 5 0 25 28 46
+63 178 289 492 605 680 683 22 9 42 20 45 24 14 21 167 70 219 71 31 0 65 4
+76 9 37 16 100 7 100 -14z m-18606 -11 c29 -14 61 -68 61 -102 0 -29 -32 -112
+-63 -165 -15 -26 -27 -49 -27 -53 0 -4 -14 -27 -32 -53 -155 -229 -637 -700
+-943 -922 -247 -179 -385 -262 -385 -231 0 14 63 133 97 183 16 24 39 63 51
+88 13 25 37 66 55 91 18 25 46 68 62 94 17 27 35 56 40 65 6 8 42 57 80 109
+39 51 80 107 93 124 146 203 516 597 637 677 168 112 212 127 274 95z m14389
+-58 c10 -9 27 -17 38 -17 25 0 145 -61 151 -78 3 -7 -2 -21 -11 -31 -9 -10
+-16 -24 -16 -33 0 -13 -40 -103 -76 -170 -8 -14 -14 -32 -14 -39 0 -16 -70
+-158 -81 -165 -5 -3 -9 -15 -9 -28 0 -13 -13 -47 -30 -77 -16 -30 -30 -61 -30
+-70 0 -9 -7 -22 -15 -29 -8 -7 -15 -21 -15 -31 0 -11 -11 -40 -24 -67 -14 -26
+-34 -69 -47 -97 -28 -66 -47 -101 -78 -150 -14 -22 -36 -60 -50 -85 -13 -25
+-33 -58 -45 -75 -23 -33 -33 -48 -58 -93 -20 -34 -110 -158 -133 -183 -8 -9
+-15 -19 -15 -24 0 -8 -237 -324 -255 -340 -7 -5 -25 -28 -41 -50 -15 -22 -58
+-76 -94 -120 -37 -44 -75 -92 -86 -106 -28 -38 -146 -179 -168 -203 -11 -10
+-46 -51 -79 -90 -143 -168 -483 -507 -554 -552 -61 -40 -131 -67 -150 -60 -17
+7 -17 89 1 124 7 15 16 59 19 97 6 72 54 236 75 257 7 7 12 22 12 34 0 11 11
+42 25 68 14 26 25 52 25 59 1 7 9 30 20 52 11 22 19 49 20 59 0 11 6 27 14 35
+8 9 21 39 30 66 9 28 23 64 30 80 8 17 34 73 58 125 25 52 60 129 78 170 39
+88 145 302 212 427 26 48 59 111 73 138 14 28 30 57 34 65 4 8 16 31 26 50 10
+19 31 54 47 78 15 24 28 47 28 52 0 10 60 112 71 120 3 3 21 32 39 65 18 33
+41 69 51 81 11 11 19 24 19 28 0 5 14 25 30 46 17 21 30 41 30 44 0 3 15 25
+33 49 17 24 46 63 62 86 173 244 423 491 498 491 13 0 28 5 34 11 32 32 257
+37 291 6z m4541 -273 c23 -19 31 -34 31 -59 0 -18 7 -38 15 -45 25 -21 21 -68
+-26 -320 -6 -30 -15 -72 -20 -92 -5 -21 -13 -56 -18 -78 -5 -22 -16 -49 -25
+-59 -9 -9 -16 -24 -16 -32 0 -21 -38 -127 -66 -182 -13 -27 -24 -54 -24 -61 0
+-19 -68 -164 -80 -171 -6 -3 -10 -14 -10 -24 0 -10 -11 -38 -25 -62 -13 -24
+-29 -53 -35 -64 -6 -11 -22 -40 -35 -64 -14 -24 -25 -48 -25 -54 0 -5 -8 -21
+-19 -35 -10 -15 -45 -72 -76 -127 -50 -87 -80 -134 -145 -231 -8 -12 -37 -55
+-64 -96 -60 -89 -66 -93 -92 -65 -24 26 -84 144 -84 166 0 8 -7 22 -15 31 -61
+68 -59 595 4 778 21 62 33 98 51 161 11 35 26 74 35 87 8 13 15 29 15 35 0 7
+6 20 13 28 8 9 20 32 27 51 12 31 43 83 129 215 91 140 260 313 337 346 16 7
+36 18 44 25 42 34 158 33 199 -2z m1871 -885 c0 -5 11 -32 25 -61 14 -28 25
+-62 25 -74 0 -12 6 -29 13 -36 13 -13 61 -143 77 -206 4 -18 12 -38 18 -45 5
+-7 12 -21 15 -32 3 -11 17 -51 31 -89 37 -99 35 -112 -16 -125 -89 -21 -114
+-28 -135 -39 -12 -7 -35 -12 -51 -12 -16 0 -35 -6 -41 -14 -7 -8 -31 -17 -54
+-21 -23 -3 -51 -10 -62 -15 -45 -19 -120 -40 -146 -40 -14 0 -32 -7 -39 -15
+-7 -8 -20 -15 -30 -15 -9 0 -59 -13 -110 -30 -51 -16 -103 -30 -115 -30 -13 0
+-28 -7 -35 -15 -18 -22 -50 -19 -50 5 0 10 6 23 14 27 7 4 31 35 52 68 21 33
+45 64 51 68 7 4 13 12 13 16 0 14 166 255 433 629 26 37 57 82 69 100 19 31
+48 31 48 1z m388 -1094 c23 -59 29 -325 8 -377 -9 -21 -24 -57 -33 -80 -26
+-67 -101 -175 -155 -226 -46 -43 -149 -112 -167 -112 -5 0 -14 -6 -20 -14 -7
+-8 -27 -18 -44 -22 -18 -3 -56 -17 -86 -30 -29 -13 -68 -24 -86 -24 -18 0 -52
+-8 -76 -17 -62 -24 -386 -23 -441 1 -21 9 -53 16 -72 16 -19 0 -37 4 -40 9 -3
+4 -36 18 -73 31 -37 12 -75 28 -83 34 -8 7 -33 20 -55 30 -56 25 -177 106
+-173 117 7 19 122 130 156 150 20 12 55 37 77 54 52 41 133 85 155 85 10 0 23
+6 29 14 6 7 57 28 114 46 117 37 117 37 137 49 8 6 42 18 75 27 33 10 69 23
+80 31 11 7 30 13 43 13 13 0 36 6 50 14 15 7 54 21 87 31 33 9 69 22 80 28 11
+5 33 14 50 18 16 4 55 17 85 29 30 11 73 28 95 37 22 8 56 17 75 20 19 3 44
+12 55 19 11 8 29 14 40 14 11 0 29 7 40 16 31 23 55 13 73 -31z m-26738 -928
+c0 -8 -13 -27 -30 -43 -16 -16 -30 -32 -30 -35 0 -4 -18 -33 -40 -65 -22 -33
+-57 -84 -78 -114 -20 -30 -40 -57 -45 -59 -5 -2 -12 -13 -18 -25 -5 -11 -37
+-60 -71 -109 -35 -48 -81 -113 -103 -145 -64 -92 -336 -456 -349 -467 -7 -5
+-27 -32 -45 -60 -19 -27 -39 -54 -45 -60 -7 -5 -36 -41 -64 -79 -29 -39 -71
+-90 -92 -115 -50 -57 -180 -218 -202 -249 -8 -12 -34 -43 -57 -67 -24 -25 -59
+-67 -78 -93 -20 -26 -46 -56 -57 -68 -12 -11 -34 -36 -51 -55 -16 -19 -55 -62
+-85 -95 -30 -33 -84 -94 -120 -135 -96 -109 -456 -473 -605 -613 -154 -143
+-298 -269 -465 -406 -30 -25 -62 -51 -70 -58 -41 -35 -234 -179 -326 -242 -35
+-25 -93 -65 -127 -90 -34 -25 -70 -49 -79 -55 -9 -5 -62 -38 -117 -72 -54 -35
+-103 -63 -106 -63 -4 0 -40 -20 -79 -45 -40 -25 -79 -45 -87 -45 -8 0 -19 -4
+-25 -9 -12 -12 -144 -81 -155 -81 -5 0 -36 -13 -69 -29 -33 -16 -74 -32 -90
+-36 -16 -4 -32 -11 -35 -16 -4 -5 -20 -9 -37 -9 -16 0 -42 -6 -56 -14 -63 -32
+-322 -79 -390 -70 -90 12 -169 26 -187 34 -153 64 -238 143 -289 270 -40 97
+-21 421 30 537 8 17 14 40 14 51 0 11 7 25 15 32 8 7 15 22 16 34 0 11 18 53
+39 91 22 39 46 84 54 100 9 17 26 47 38 67 13 21 43 70 67 110 24 40 50 78 57
+83 6 6 24 30 39 55 106 173 534 620 800 835 50 40 102 83 116 96 14 13 51 41
+82 63 31 21 57 41 57 45 0 3 17 17 38 31 20 13 78 54 127 90 79 58 204 142
+451 303 40 26 75 47 79 47 5 0 23 11 41 25 18 14 37 25 43 25 5 0 30 14 55 30
+25 17 64 40 88 51 24 11 59 29 78 41 19 11 55 31 80 45 25 13 52 28 60 32 90
+49 284 146 365 181 28 12 79 36 115 52 36 16 74 33 85 38 11 4 52 22 90 40
+120 54 129 57 180 75 28 10 59 24 70 32 11 7 31 13 46 13 15 0 32 7 39 15 7 8
+22 15 34 15 12 0 30 6 41 13 27 18 106 47 129 47 10 0 30 6 44 14 29 15 79 32
+177 61 33 9 74 24 91 32 17 8 46 18 65 23 19 4 61 16 94 25 33 10 76 21 95 25
+19 5 53 15 75 24 22 8 52 15 66 16 14 0 29 3 33 7 12 13 120 43 153 43 18 0
+47 6 65 14 18 8 69 22 113 31 44 9 96 23 115 30 48 18 110 19 110 2z M32061
+9286 c-7 -8 -25 -17 -40 -21 -41 -9 -96 -72 -111 -128 -31 -115 36 -183 190
+-190 44 -2 55 -6 58 -21 4 -19 -27 -86 -39 -86 -4 0 -16 -15 -26 -32 -24 -41
+-148 -182 -230 -263 -74 -72 -83 -96 -49 -119 35 -22 60 -20 106 9 22 14 44
+25 49 25 5 0 16 6 23 13 7 7 43 30 81 50 37 21 67 41 67 46 0 4 15 14 33 23
+93 45 233 182 273 268 10 19 23 38 30 42 6 5 17 38 24 75 21 129 -24 228 -127
+278 -21 10 -50 24 -65 32 -38 19 -231 18 -247 -1z M32180 2295 c-14 -8 -36
+-15 -50 -15 -14 0 -36 -9 -50 -20 -14 -11 -30 -20 -35 -20 -30 0 -112 -111
+-134 -180 -22 -70 -27 -468 -7 -531 9 -26 16 -54 17 -61 2 -46 146 -177 195
+-178 12 0 38 -7 57 -15 47 -20 183 -20 217 0 14 8 35 14 47 15 12 0 49 18 82
+41 65 45 74 44 96 -7 13 -32 16 -34 64 -34 34 0 51 4 51 13 1 11 1 87 0 430
+l0 97 -202 -2 -203 -3 0 -60 0 -60 93 -5 c111 -6 115 -10 107 -99 -7 -81 -42
+-137 -105 -168 -102 -52 -266 -3 -286 85 -3 15 -12 46 -20 70 -37 112 -12 438
+37 498 96 116 295 96 354 -37 l19 -41 91 7 c101 8 105 9 105 35 0 57 -66 155
+-133 197 -91 57 -340 87 -407 48z M21790 2281 c-12 -23 -14 -988 -2 -994 4 -2
+52 -1 106 2 l100 6 0 493 c1 427 -1 494 -14 502 -8 5 -52 10 -97 10 -71 0 -84
+-3 -93 -19z M22116 2276 c-9 -32 -7 -114 2 -120 5 -3 61 -6 124 -7 63 0 120
+-4 127 -8 8 -5 12 -130 13 -430 l3 -423 102 -1 c57 0 106 2 109 6 4 4 7 194 8
+422 1 332 4 417 14 424 7 4 63 9 124 10 61 1 115 4 120 7 13 8 10 122 -4 131
+-7 4 -176 8 -375 9 -357 0 -362 0 -367 -20z M23218 2293 c-61 -4 -88 -24 -88
+-68 0 -11 -7 -29 -15 -39 -8 -11 -15 -30 -15 -43 0 -13 -9 -43 -19 -66 -10
+-23 -24 -62 -31 -87 -6 -25 -16 -53 -21 -63 -6 -10 -14 -37 -18 -60 -5 -23
+-18 -65 -29 -93 -10 -28 -22 -67 -26 -87 -4 -19 -13 -40 -21 -47 -8 -7 -15
+-24 -15 -39 0 -14 -7 -39 -15 -55 -8 -15 -15 -39 -15 -52 0 -12 -4 -26 -10
+-29 -5 -3 -10 -18 -10 -33 0 -15 -9 -45 -21 -66 -34 -64 -25 -81 46 -82 141
+-2 148 4 189 141 10 33 22 67 26 75 6 13 40 15 206 16 206 2 234 -3 234 -37 0
+-12 6 -33 14 -47 8 -15 19 -45 25 -67 18 -69 25 -73 133 -79 60 -4 99 -2 103
+4 3 5 -10 54 -29 109 -20 54 -36 109 -36 123 0 13 -7 33 -15 44 -8 10 -15 27
+-15 36 0 10 -6 32 -14 50 -8 18 -22 60 -31 93 -9 33 -23 72 -30 86 -8 14 -19
+43 -24 65 -25 98 -44 157 -67 209 -7 17 -16 44 -19 60 -4 17 -10 39 -15 50 -4
+11 -12 32 -18 46 -14 36 -94 44 -294 32z m136 -190 c9 -26 16 -55 16 -66 0
+-10 6 -31 14 -45 17 -31 64 -171 75 -222 4 -19 14 -45 21 -56 28 -45 13 -50
+-150 -51 -120 -1 -153 2 -157 13 -7 20 16 111 33 125 8 6 14 22 14 35 0 13 6
+41 14 61 7 21 21 65 31 98 10 33 21 67 25 75 4 9 11 30 15 48 10 46 31 40 49
+-15z M24058 2293 c-44 -3 -68 -8 -68 -16 -5 -305 1 -971 9 -981 8 -10 79 -12
+303 -10 l293 2 3 62 c2 36 -2 68 -8 74 -7 7 -69 10 -183 8 -95 -1 -178 1 -184
+6 -10 6 -13 108 -15 433 l-3 424 -40 1 c-22 0 -70 -1 -107 -3z M24728 2294
+c-5 -4 -8 -231 -8 -504 l0 -498 98 -4 c53 -3 102 -1 107 3 11 8 15 982 5 993
+-10 9 -194 19 -202 10z M25490 2291 l-74 -6 -18 -70 c-9 -38 -23 -79 -29 -90
+-7 -11 -16 -33 -20 -50 -4 -16 -16 -53 -27 -81 -10 -28 -22 -69 -26 -90 -4
+-21 -14 -46 -21 -54 -7 -8 -15 -33 -18 -55 -6 -44 -63 -214 -78 -229 -5 -6 -9
+-21 -9 -35 0 -15 -11 -53 -24 -86 -22 -57 -47 -147 -42 -152 23 -24 205 -10
+212 15 3 9 12 30 20 45 7 16 14 39 14 52 0 13 4 27 10 30 5 3 14 23 20 44 l10
+39 195 1 c194 0 245 -7 245 -34 0 -17 29 -112 48 -157 17 -42 5 -39 172 -42
+49 -1 67 27 38 61 -12 14 -25 56 -74 227 -8 28 -18 54 -24 60 -5 5 -10 20 -10
+33 0 24 -23 92 -46 135 -8 14 -14 37 -14 50 0 13 -6 32 -14 43 -7 11 -16 39
+-20 63 -3 24 -11 51 -16 60 -13 24 -40 110 -40 128 0 8 -9 32 -19 52 -11 20
+-24 49 -29 63 -15 39 -83 46 -292 30z m130 -172 c0 -17 6 -43 13 -57 22 -44
+69 -184 75 -222 2 -19 11 -42 19 -51 8 -10 17 -41 20 -70 l5 -54 -153 0 c-153
+0 -154 0 -157 23 -2 13 2 30 9 38 6 8 15 31 19 52 5 20 18 62 29 92 12 30 21
+64 21 75 0 11 8 36 19 55 10 19 21 53 25 75 14 76 56 109 56 44z M26254 2291
+c-12 -12 -3 -989 9 -999 14 -11 176 -10 195 1 9 6 12 83 12 328 0 314 0 319
+20 319 12 0 25 -10 30 -22 6 -13 32 -57 59 -98 27 -41 64 -100 82 -130 17 -30
+51 -84 74 -120 23 -36 61 -96 84 -135 23 -38 54 -88 69 -110 l28 -40 120 4
+c65 2 121 5 124 6 3 2 5 224 5 494 0 426 -2 493 -15 501 -17 11 -107 13 -162
+4 l-38 -7 -2 -325 c-2 -222 -6 -326 -14 -329 -10 -3 -114 156 -114 176 0 5 -6
+14 -13 18 -13 8 -77 107 -77 119 0 3 -11 20 -26 36 -14 17 -36 52 -50 77 -27
+52 -38 68 -76 124 -16 22 -28 44 -28 48 0 4 -12 21 -26 36 -26 28 -27 28 -146
+28 -66 0 -122 -2 -124 -4z M27810 2291 l-65 -6 -3 -494 c-1 -349 1 -497 9
+-501 29 -19 623 1 635 21 3 5 11 9 19 9 23 0 100 57 129 94 50 66 58 132 54
+405 l-4 246 -30 56 c-28 54 -88 119 -109 119 -6 0 -26 8 -45 19 -19 10 -60 21
+-90 25 -70 10 -415 14 -500 7z m446 -152 c109 -49 124 -89 124 -344 0 -235 -8
+-268 -80 -325 -39 -31 -47 -33 -146 -40 -161 -10 -187 -4 -195 44 -8 51 -5
+658 3 672 10 15 255 9 294 -7z M28805 2288 c-3 -7 -4 -233 -3 -503 l3 -490 87
+-9 c48 -4 94 -6 103 -2 19 7 23 990 4 1002 -22 13 -189 15 -194 2z M29229
+2284 c-6 -7 -8 -205 -7 -505 l3 -494 100 3 c55 2 104 7 108 12 5 4 8 150 8
+324 -1 307 -1 316 18 316 11 0 23 -9 26 -20 4 -11 30 -54 58 -95 29 -41 63
+-95 77 -119 14 -24 48 -79 75 -121 96 -148 150 -233 166 -262 16 -30 17 -30
+130 -36 62 -3 120 -2 128 3 13 7 15 68 17 447 1 241 0 463 -3 495 l-5 56 -95
+7 c-57 5 -98 4 -104 -2 -6 -6 -11 -142 -12 -334 -2 -299 -3 -324 -19 -327 -11
+-2 -18 3 -18 11 0 8 -20 46 -45 84 -25 37 -45 72 -45 77 0 4 -13 25 -29 45
+-16 20 -37 52 -47 71 -11 19 -40 67 -66 106 -27 40 -48 75 -48 78 0 17 -124
+186 -141 191 -32 10 -220 1 -230 -11z M30418 2293 c-47 -3 -58 -8 -63 -24 -11
+-33 -8 -970 3 -981 6 -6 48 -7 105 -2 l95 7 5 56 c4 44 2 914 -2 944 -1 7 -28
+7 -143 0z M30787 2293 c-11 -11 -8 -991 3 -998 16 -10 191 -12 197 -2 3 5 6
+153 7 327 1 175 4 321 7 325 8 8 68 -65 100 -122 55 -97 173 -285 200 -319 16
+-20 29 -41 29 -45 0 -11 61 -104 93 -144 l25 -30 111 0 c60 1 114 4 118 9 10
+10 11 966 1 988 -7 14 -21 16 -95 12 -49 -2 -94 -4 -100 -4 -10 0 -13 -73 -13
+-329 0 -200 -4 -332 -10 -336 -5 -3 -19 13 -30 36 -12 23 -40 69 -63 103 -54
+79 -66 98 -74 116 -3 8 -19 31 -35 51 -15 20 -28 44 -28 52 0 9 -6 20 -13 24
+-13 8 -56 75 -138 216 l-36 62 -74 6 c-107 9 -175 10 -182 2z"/>
+</g></symbol></svg>
+
+<div id="demoBanner" class="demo-banner hidden" data-i18n="demo"></div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <button class="brand home" id="homeBtn" type="button" data-i18n-aria="homeAria"><svg class="logo" viewBox="0 0 3558 1254" aria-hidden="true"><use href="#logo"/></svg></button>
+    <div class="top-right"><button class="lang" type="button" data-lang-toggle></button><div class="table-pill" id="tablePill"></div></div>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="search"><input id="search" type="search" data-i18n-ph="search" autocomplete="off"></div>
+  <main id="menu"></main>
+  <div class="cartbar hidden" id="cartbar">
+    <button id="openCart"><span><span class="qty" id="cartQty">0</span><span data-i18n="viewOrder"></span></span><span id="cartTotal"></span></button>
+  </div>
+</div>
+
+<div id="badLink" class="screen hidden">
+  <button class="lang corner" type="button" data-lang-toggle></button>
+  <div class="brand" style="color:var(--green)"><svg class="logo big" viewBox="0 0 3558 1254" role="img" aria-label="Jerrado's"><use href="#logo"/></svg></div>
+  <h1 data-i18n="badTitle"></h1>
+  <p class="fine" data-i18n="badSub"></p>
+</div>
+
+<div id="done" class="screen hidden">
+  <button class="lang corner" type="button" data-lang-toggle></button>
+  <div class="check">✓</div>
+  <h1 data-i18n="sent"></h1>
+  <p class="fine" id="doneSub"></p>
+  <div class="steps"><div id="st-new" class="on" data-i18n="stNew"></div><div id="st-preparing" data-i18n="stPrep"></div><div id="st-served" data-i18n="stServed"></div></div>
+  <div class="receipt" id="receipt"></div>
+  <button class="secondary" id="orderMore" data-i18n="orderMore"></button>
+</div>
+
+<div id="verify" class="landing hidden">
+  <section class="hero">
+    <img id="heroImg" class="hero-img" alt="" decoding="async">
+    <div class="hero-top">
+      <svg class="logo" viewBox="0 0 3558 1254" role="img" aria-label="Jerrado's"><use href="#logo"/></svg>
+      <div class="top-right"><button class="lang" type="button" data-lang-toggle></button><span class="hero-table" id="heroTable"></span></div>
+    </div>
+    <div class="hero-main">
+      <div class="hero-copy">
+        <p class="kicker" data-i18n="kicker"></p>
+        <h1>Benvenuti a tavola.</h1>
+        <p class="lede" data-i18n="lede"></p>
+        <button class="cta" id="heroStart" type="button"></button>
+      </div>
+      <div class="hero-form" id="formBand">
+        <div class="vcard">
+    <div id="vStep1">
+      <h1 id="vTitle">Prima di iniziare</h1>
+      <p class="fine" data-i18n="vIntro"></p>
+      <label class="f" for="vName" data-i18n="yourName"></label>
+      <input class="t" id="vName" autocomplete="name" maxlength="60" data-i18n-ph="namePh">
+      <label class="f" for="vPhone" data-i18n="mobile"></label>
+      <div class="phone"><label class="cc"><span id="ccLabel">+66</span><select id="vCountry" data-i18n-aria="ccAria"></select></label><input id="vPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="081 234 5678"></div>
+      <div class="fine" style="margin-top:6px" data-i18n="notThai"></div>
+      <label class="consent"><input type="checkbox" id="vConsent"><span data-i18n="consent"></span></label>
+      <div class="error hidden" id="vErr1"></div>
+      <button class="primary center" id="vSend" data-i18n="sendCode"></button>
+    </div>
+    <div id="vStep2" class="hidden">
+      <h1 data-i18n="enterCode"></h1>
+      <p class="fine"><span data-i18n="sentTo"></span> <b id="vPhoneShow"></b> <button class="link" id="vChange" data-i18n="changeNum"></button></p>
+      <input id="vCode" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" data-i18n-aria="codeAria">
+      <div class="testcode hidden" id="vTest"></div>
+      <div class="error hidden" id="vErr2"></div>
+      <button class="primary center" id="vVerify" data-i18n="verify"></button>
+      <div style="text-align:center"><button class="link" id="vResend" disabled data-i18n="resend"></button></div>
+    </div>
+  </div>
+  <button class="link hidden" id="vBack" data-i18n="backMenu"></button>
+      </div>
+    </div>
+  </section>
+  <div class="tricolore" aria-hidden="true"></div>
+  <section class="how" data-i18n-aria="howAria">
+    <div><b>Scegli</b><span data-i18n="how1"></span></div>
+    <div><b>Paga</b><span data-i18n="how2"></span></div>
+    <div><b>Buon appetito</b><span data-i18n="how3"></span></div>
+  </section>
+  <div class="proverb">
+    <p class="it">“A tavola non si invecchia.”</p>
+    <p data-i18n="proverb"></p>
+  </div>
+</div>
+
+<div id="pay" class="screen top-align hidden">
+  <button class="lang corner" type="button" data-lang-toggle></button>
+  <div class="brand" style="color:var(--green)"><svg class="logo big" viewBox="0 0 3558 1254" role="img" aria-label="Jerrado's"><use href="#logo"/></svg></div>
+  <h1 style="margin-bottom:0" data-i18n="payTitle"></h1>
+  <p class="fine" data-i18n="paySub"></p>
+  <div class="amount" id="payAmount"></div>
+  <div class="fine" id="payFor"></div>
+  <div id="payQR" class="hidden" style="display:flex;flex-direction:column;align-items:center;width:100%">
+    <div class="qrbox"><div class="pp">PromptPay</div><img id="payImg" data-i18n-alt="qrAlt"></div>
+    <p class="fine" style="max-width:340px" data-i18n="qrHelp"></p>
+    <a class="savebtn" id="paySave" download="jerrados-promptpay.png" data-i18n="saveQr"></a>
+  </div>
+  <div id="payCard" class="hidden"><p class="fine" data-i18n="cardHelp"></p></div>
+  <div class="waiting" id="payWaiting"><span class="spinner"></span><span><span data-i18n="waiting"></span> · <span id="payTimer">15:00</span></span></div>
+  <div class="testbox hidden" id="payTest">
+    <span data-i18n-html="testPay"></span>
+    <button id="simPaid" data-i18n="simPaid"></button>
+    <button class="fail" id="simFail" data-i18n="simFail"></button>
+  </div>
+  <div class="error hidden" id="payErr"></div>
+  <button class="link" id="payCancel" style="margin-top:12px" data-i18n="backCart"></button>
+</div>
+
+<div class="backdrop hidden" id="backdrop"></div>
+
+<div class="sheet hidden" id="itemSheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <button class="close" data-close data-i18n-aria="close">✕</button>
+  <div class="body" id="itemBody"></div>
+  <div class="foot row">
+    <div class="stepper"><button id="qMinus" data-i18n-aria="less">−</button><span id="qVal">1</span><button id="qPlus" data-i18n-aria="more">+</button></div>
+    <button class="primary" id="addBtn"><span data-i18n="addToOrder"></span><span id="addPrice"></span></button>
+  </div>
+</div>
+
+<div class="sheet hidden" id="cartSheet" role="dialog" aria-modal="true">
+  <div class="grip"></div>
+  <button class="close" data-close data-i18n-aria="close">✕</button>
+  <div class="body">
+    <h2 data-i18n="yourOrder"></h2>
+    <div class="fine" id="cartTable"></div>
+    <div id="cartLines"></div>
+    <div class="who hidden" id="cartWho"></div>
+    <label class="fine" for="orderNote" style="display:block;margin-top:16px" data-i18n="noteLabel"></label>
+    <textarea id="orderNote" rows="2" maxlength="300" data-i18n-ph="notePh"></textarea>
+    <div class="fine" style="margin-top:16px;font-weight:700;color:var(--ink)" data-i18n="payWith"></div>
+    <div class="methods" id="methods"></div>
+    <div class="totals"><span data-i18n="total"></span><span id="cartSum"></span></div>
+    <div class="fine" data-i18n="vatNote"></div>
+    <div class="error hidden" id="cartError"></div>
+  </div>
+  <div class="foot"><button class="primary center" id="sendBtn"></button></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>window.DEMO_MENU = {"restaurant":"Jerrados","currency":"฿","categories":[{"id":"zuppe","name":"Zuppe & Insalate","items":[{"id":"z1","name":"Insalata di Rucola, Salsiccia Croccante e Parmigiano","desc":"Fresh rocket salad with Italian sausage, Parmesan shavings and balsamic mustard dressing.","price":290,"img":"img/menu/insalata-di-rucola-salsiccia-croccante-e.jpg","desc_th":"สลัดร็อกเก็ตสดกับไส้กรอกอิตาเลียน พาร์เมซานฝาน และน้ำสลัดบัลซามิกมัสตาร์ด"},{"id":"z2","name":"Burrata Tricolore","desc":"Creamy Italian burrata served with colourful cherry tomatoes and extra virgin olive oil.","price":300,"tags":["veg"],"img":"img/menu/burrata-tricolore.jpg","desc_th":"เบอร์ราต้าอิตาเลียนเนื้อครีมมี่ เสิร์ฟกับมะเขือเทศเชอร์รี่หลากสีและน้ำมันมะกอกเอ็กซ์ตร้าเวอร์จิ้น"},{"id":"z3","name":"Caesar Salad","desc":"Crisp romaine lettuce with classic Caesar dressing and golden croutons.","price":199,"options":[{"name":"Add-ons","type":"multi","choices":[{"name":"Grilled Chicken","price":80,"pricePlaceholder":true,"name_th":"ไก่ย่าง"}],"name_th":"เพิ่มเติม"}],"img":"img/menu/caesar-salad.jpg","desc_th":"ผักกาดโรเมนกรอบ ราดน้ำสลัดซีซาร์สูตรคลาสสิก พร้อมขนมปังกรอบสีทอง"},{"id":"z4","name":"Insalata dell'Orto Italiano","desc":"Seasonal mixed greens with cherry tomatoes, orange, olives, cucumber and Italian dressing.","price":599,"tags":["veg"],"img":"img/menu/insalata-dellorto-italiano.jpg","desc_th":"ผักสลัดรวมตามฤดูกาล มะเขือเทศเชอร์รี่ ส้ม มะกอก แตงกวา และน้ำสลัดอิตาเลียน"},{"id":"z5","name":"Crema di Funghi Selvatici al Tartufo","desc":"Velvety wild mushroom soup finished with aromatic truffle and truffle oil.","price":299,"tags":["veg"],"img":"img/menu/crema-di-funghi.jpg","desc_th":"ซุปเห็ดป่าเนื้อเนียนนุ่ม แต่งกลิ่นด้วยทรัฟเฟิลและน้ำมันทรัฟเฟิล"}],"name_th":"ซุปและสลัด"},{"id":"antipasti","name":"Antipasti & Cold Platters","items":[{"id":"a1","name":"Bruschetta Stracciatella e Pomodorini","desc":"Extra virgin olive oil and creamy stracciatella.","price":299,"tags":["veg"],"img":"img/menu/bruschetta-stracciatella-e-pomodorini.jpg","desc_th":"น้ำมันมะกอกเอ็กซ์ตร้าเวอร์จิ้นและชีสสตราชาเตลล่าเนื้อครีมมี่"},{"id":"a2","name":"Il Tagliere Italiano","desc":"A selection of Italian cold cuts and cheeses, served with olives and gherkins. Perfect for sharing.","price":299,"img":"img/menu/il-tagliere-italiano.jpg","desc_th":"แฮมและชีสอิตาเลียนคัดสรร เสิร์ฟพร้อมมะกอกและแตงกวาดอง เหมาะสำหรับแบ่งกันทาน"},{"id":"a3","name":"Carpaccio di Polpo Mediterraneo","desc":"Delicately sliced octopus served with potato salad, fresh lemon and homemade salsa verde.","price":299,"img":"img/menu/carpaccio-di-polpo.jpg","desc_th":"ปลาหมึกยักษ์ฝานบาง เสิร์ฟกับสลัดมันฝรั่ง มะนาวสด และซัลซ่าเวอร์เดโฮมเมด"},{"id":"a4","name":"Gamberi all'Aglio","desc":"Pan-seared prawns sautéed with garlic, extra virgin olive oil, fresh parsley and a touch of chilli, finished with a splash of white wine.","price":299,"tags":["spicy"],"img":"img/menu/gamberi-allaglio.jpg","desc_th":"กุ้งผัดกระเทียม น้ำมันมะกอกเอ็กซ์ตร้าเวอร์จิ้น พาร์สลีย์สด และพริกเล็กน้อย ปิดท้ายด้วยไวน์ขาว"},{"id":"a5","name":"Carpaccio di Manzo","desc":"Thinly sliced beef carpaccio with fresh rocket, Parmesan, lemon and homemade aioli.","price":299,"img":"img/menu/carpaccio-di-manzo.jpg","desc_th":"คาร์ปาชโชเนื้อวัวฝานบาง กับร็อกเก็ตสด พาร์เมซาน มะนาว และซอสไอโอลี่โฮมเมด"},{"id":"a6","name":"Le Polpette della Nonna","desc":"Traditional homemade Italian beef meatballs slowly simmered in a rich tomato sauce.","price":299,"img":"img/menu/polpette-della-nonna.jpg","desc_th":"มีทบอลเนื้อวัวโฮมเมดสูตรอิตาเลียนดั้งเดิม เคี่ยวช้าๆ ในซอสมะเขือเทศเข้มข้น"},{"id":"a7","name":"Fritto Misto di Mare","desc":"Crispy fried squid, prawns and sardines, served with spicy garlic mayonnaise.","price":299,"img":"img/menu/fritto-misto-di-mare.jpg","desc_th":"ปลาหมึก กุ้ง และปลาซาร์ดีนทอดกรอบ เสิร์ฟกับมายองเนสกระเทียมรสเผ็ด"},{"id":"a8","name":"Parmigiana di Melanzane","desc":"Traditional Italian baked eggplant layered with tomato sauce, Parmesan and mozzarella.","price":299,"tags":["veg"],"img":"img/menu/parmigiana-di-melanzane.jpg","desc_th":"มะเขือม่วงอบสูตรอิตาเลียนดั้งเดิม สลับชั้นกับซอสมะเขือเทศ พาร์เมซาน และมอสซาเรลล่า"},{"id":"a9","name":"Burrata Fritta","desc":"Golden crispy burrata served with lightly spiced tomato and basil sauce and Italian sausage.","price":299,"img":"img/menu/burrata-fritta.jpg","desc_th":"เบอร์ราต้าทอดกรอบสีทอง เสิร์ฟกับซอสมะเขือเทศโหระพารสเผ็ดอ่อนๆ และไส้กรอกอิตาเลียน"},{"id":"a10","name":"Prosciutto di Parma e Stracciatella","desc":"Italian Parma ham and creamy stracciatella with cherry tomatoes and sweet balsamic glaze.","price":299,"desc_th":"แฮมพาร์มาอิตาเลียนกับชีสสตราชาเตลล่าเนื้อครีมมี่ มะเขือเทศเชอร์รี่ และซอสบัลซามิกหวาน"}],"name_th":"อาหารเรียกน้ำย่อยและจานเย็น"},{"id":"pasta","name":"Pasta & Risotti","items":[{"id":"p1","group":"Classic Pasta","name":"Spaghetti A.O.P. con Salsiccia","desc":"Spaghetti with garlic, chilli and extra virgin olive oil, Italian sausage and crispy bacon.","price":320,"pricePlaceholder":true,"tags":["spicy"],"img":"img/menu/spaghetti-a-o-p-con-salsiccia.jpg","desc_th":"สปาเก็ตตี้ผัดกระเทียม พริก และน้ำมันมะกอกเอ็กซ์ตร้าเวอร์จิ้น กับไส้กรอกอิตาเลียนและเบคอนกรอบ","group_th":"พาสต้าคลาสสิก"},{"id":"p2","group":"Classic Pasta","name":"Spaghetti alla Carbonara","desc":"Classic Roman-style spaghetti with Italian guanciale, Pecorino Romano and eggs.","price":340,"pricePlaceholder":true,"img":"img/menu/pasta-carbonara.jpg","desc_th":"สปาเก็ตตี้สไตล์โรมันคลาสสิก กับกวนชาเล่อิตาเลียน ชีสเปโกริโน โรมาโน และไข่","group_th":"พาสต้าคลาสสิก"},{"id":"p3","group":"Classic Pasta","name":"Penne all'Arrabbiata","desc":"Penne pasta in a spicy cherry tomato sauce with garlic and fresh parsley.","price":280,"pricePlaceholder":true,"tags":["veg","spicy"],"img":"img/menu/pasta-penne.jpg","desc_th":"เพนเน่ในซอสมะเขือเทศเชอร์รี่รสเผ็ด กับกระเทียมและพาร์สลีย์สด","group_th":"พาสต้าคลาสสิก"},{"id":"p4","group":"Classic Pasta","name":"Spaghetti alle Vongole","desc":"Spaghetti with fresh clams, garlic, white wine and cherry tomatoes.","price":390,"pricePlaceholder":true,"img":"img/menu/pasta-vongole.jpg","desc_th":"สปาเก็ตตี้หอยลายสด กระเทียม ไวน์ขาว และมะเขือเทศเชอร์รี่","group_th":"พาสต้าคลาสสิก"},{"id":"p5","group":"Classic Pasta","name":"Spaghetti A.O.P. ai Frutti di Mare","desc":"Garlic, chilli and extra virgin olive oil spaghetti with squid and prawns.","price":390,"pricePlaceholder":true,"tags":["spicy"],"img":"img/menu/pasta-seafood.jpg","desc_th":"สปาเก็ตตี้กระเทียม พริก และน้ำมันมะกอกเอ็กซ์ตร้าเวอร์จิ้น กับปลาหมึกและกุ้ง","group_th":"พาสต้าคลาสสิก"},{"id":"p6","group":"Classic Pasta","name":"Capelli d'Angelo al Granchio","desc":"Delicate angel hair pasta with crab meat, tomato sauce and rich prawn bisque.","price":450,"pricePlaceholder":true,"img":"img/menu/capelli-dangelo-al-granchio.jpg","desc_th":"พาสต้าเส้นแองเจิลแฮร์ กับเนื้อปู ซอสมะเขือเทศ และซอสบิสก์กุ้งเข้มข้น","group_th":"พาสต้าคลาสสิก"},{"id":"p7","group":"Pasta Fresca Fatta in Casa","name":"Lasagna della Nonna","desc":"Traditional homemade layered lasagna with two-colour pasta, slow-cooked beef ragù and béchamel, oven baked until golden.","price":390,"pricePlaceholder":true,"img":"img/menu/lasagna-della-nonna.jpg","desc_th":"ลาซานญ่าโฮมเมดสูตรดั้งเดิม แป้งพาสต้าสองสี ซอสรากูเนื้อเคี่ยวช้า และซอสเบชาเมล อบจนเหลืองทอง","group_th":"พาสต้าสดโฮมเมด"},{"id":"p8","group":"Pasta Fresca Fatta in Casa","name":"Ravioli al Tartufo Nero e Scamorza","desc":"Homemade ravioli filled with smoked scamorza cheese, served in a creamy black truffle sauce and finished with freshly shaved truffle.","price":490,"pricePlaceholder":true,"tags":["veg"],"img":"img/menu/ravioli-al-tartufo-nero-e-scamorza.jpg","desc_th":"ราวิโอลี่โฮมเมดสอดไส้ชีสสกาโมร์ซารมควัน ในซอสครีมทรัฟเฟิลดำ โรยทรัฟเฟิลสดฝาน","group_th":"พาสต้าสดโฮมเมด"},{"id":"p9","group":"Pasta Fresca Fatta in Casa","name":"Pappardelle ai Funghi, Salsiccia e Tartufo","desc":"Homemade pappardelle with wild mushrooms, Italian sausage and rich truffle cream.","price":450,"pricePlaceholder":true,"img":"img/menu/pappardelle-ai-funghi-salsiccia-e-tartuf.jpg","desc_th":"พาพาร์เดลเล่โฮมเมด กับเห็ดป่า ไส้กรอกอิตาเลียน และครีมทรัฟเฟิลเข้มข้น","group_th":"พาสต้าสดโฮมเมด"},{"id":"p10","group":"Pasta Fresca Fatta in Casa","name":"Tagliatelle al Ragù di Guancia di Maiale","desc":"Homemade tagliatelle with slow-braised pork cheek ragù in a rich Neapolitan-style tomato sauce.","price":420,"pricePlaceholder":true,"img":"img/menu/tagliatelle-al-ragu-di-guancia-di-maiale.jpg","desc_th":"ทาลียาเตลเล่โฮมเมด กับรากูแก้มหมูตุ๋น ในซอสมะเขือเทศเข้มข้นสไตล์เนเปิลส์","group_th":"พาสต้าสดโฮมเมด"},{"id":"p11","group":"Risotti","name":"Risotto ai Funghi e Tartufo","desc":"Creamy Carnaroli rice with wild mushrooms and aromatic herbs, finished with premium Italian butter, Parmesan and freshly shaved truffle.","price":490,"pricePlaceholder":true,"tags":["veg"],"img":"img/menu/risotto-ai-funghi-e-tartufo.jpg","desc_th":"ข้าวคาร์นาโรลีเนื้อครีมมี่ กับเห็ดป่าและสมุนไพรหอม ปิดท้ายด้วยเนยอิตาเลียนชั้นดี พาร์เมซาน และทรัฟเฟิลสดฝาน","group_th":"ริซอตโต้"},{"id":"p12","group":"Risotti","name":"Risotto ai Frutti di Mare","desc":"Carnaroli risotto with prawns, squid and mussels in a white wine and cherry tomato sauce.","price":490,"pricePlaceholder":true,"img":"img/menu/risotto-ai-frutti-di-mare.jpg","desc_th":"ริซอตโต้ข้าวคาร์นาโรลี กับกุ้ง ปลาหมึก และหอยแมลงภู่ ในซอสไวน์ขาวและมะเขือเทศเชอร์รี่","group_th":"ริซอตโต้"}],"name_th":"พาสต้าและริซอตโต้"},{"id":"mains","name":"Mains","items":[{"id":"m1","group":"Pesce","name":"Filetto di Branzino all'Acqua Pazza","desc":"Pan-seared sea bass fillet with white wine, capers, olives, baby potatoes and aromatic herb broth.","price":590,"pricePlaceholder":true,"img":"img/menu/filetto-di-branzino.jpg","desc_th":"ปลากะพงขาวย่างกระทะ กับไวน์ขาว เคเปอร์ มะกอก มันฝรั่งเล็ก และน้ำซุปสมุนไพรหอม","group_th":"ปลา"},{"id":"m2","group":"Pesce","name":"Salmone Dorato","desc":"Golden-seared salmon fillet served on creamy corn purée, with white wine and lemon sautéed broccolini and a touch of chilli oil.","price":620,"pricePlaceholder":true,"img":"img/menu/salmone-dorato.jpg","desc_th":"แซลมอนย่างจนเหลืองทอง เสิร์ฟบนข้าวโพดบดเนื้อครีมมี่ บร็อคโคลินี่ผัดไวน์ขาวและมะนาว และน้ำมันพริกเล็กน้อย","group_th":"ปลา"},{"id":"m3","group":"Carne","name":"Australian Angus Rib Eye – 300g","desc":"Grilled Australian Angus rib-eye steak served with seasonal vegetables, oven-roasted potatoes and homemade beef jus.","price":1290,"pricePlaceholder":true,"options":[{"name":"Doneness","type":"single","required":true,"choices":[{"name":"Rare","name_th":"แรร์"},{"name":"Medium rare","name_th":"มีเดียมแรร์"},{"name":"Medium","name_th":"มีเดียม"},{"name":"Medium well","name_th":"มีเดียมเวล"},{"name":"Well done","name_th":"สุกมาก (เวลดัน)"}],"name_th":"ระดับความสุก"}],"img":"img/menu/australian-angus-rib-eye-300g.jpg","desc_th":"สเต๊กริบอายแองกัสออสเตรเลียย่าง เสิร์ฟกับผักตามฤดูกาล มันฝรั่งอบ และซอสเนื้อโฮมเมด","group_th":"เนื้อสัตว์"},{"id":"m4","group":"Carne","name":"Pollo Supremo al Tartufo","desc":"Sous-vide chicken supreme with crispy skin, served on truffle velouté with grilled mushrooms and potatoes.","price":520,"pricePlaceholder":true,"img":"img/menu/pollo-supremo-al-tartufo.jpg","desc_th":"อกไก่ซูวีหนังกรอบ เสิร์ฟบนซอสเวลูเต้ทรัฟเฟิล กับเห็ดย่างและมันฝรั่ง","group_th":"เนื้อสัตว์"},{"id":"m5","group":"Carne","name":"Wagyu Flank Steak – Sous Vide","desc":"Slow-cooked sous-vide Wagyu flank steak served with sweet potato purée, chimichurri sauce and broccolini.","price":890,"pricePlaceholder":true,"img":"img/menu/wagyu-flank-steak-sous-vide.jpg","desc_th":"สเต๊กเนื้อวากิวส่วนแฟลงก์ปรุงแบบซูวีอย่างช้าๆ เสิร์ฟกับมันหวานบด ซอสชิมิชูร์รี และบร็อคโคลินี่","group_th":"เนื้อสัตว์"},{"id":"m6","group":"Carne","name":"Rack of Lamb alla Menta","desc":"Grilled rack of lamb with mint and green pea sauce, seasonal vegetables and rich lamb jus.","price":990,"pricePlaceholder":true,"options":[{"name":"Doneness","type":"single","required":true,"choices":[{"name":"Medium rare","name_th":"มีเดียมแรร์"},{"name":"Medium","name_th":"มีเดียม"},{"name":"Well done","name_th":"สุกมาก (เวลดัน)"}],"name_th":"ระดับความสุก"}],"img":"img/menu/rack-of-lamb.jpg","desc_th":"แร็คแกะย่าง กับซอสมินต์และถั่วลันเตา ผักตามฤดูกาล และซอสแกะเข้มข้น","group_th":"เนื้อสัตว์"},{"id":"m7","group":"Carne","name":"Cotoletta di Maiale alla Milanese","desc":"Crispy Italian-style pork cutlet served with bold spicy 'nduja sauce, tender broccolini and fresh greens.","price":490,"pricePlaceholder":true,"tags":["spicy"],"img":"img/menu/cotoletta-di-maiale-alla-milanese.jpg","desc_th":"หมูทอดกรอบสไตล์อิตาเลียน เสิร์ฟกับซอสอันดูยารสเผ็ดจัดจ้าน บร็อคโคลินี่ และผักสด","group_th":"เนื้อสัตว์"},{"id":"m8","group":"Contorni","name":"Patatine Fritte","desc":"Golden French fries.","price":120,"pricePlaceholder":true,"tags":["veg"],"img":"img/menu/patatine-fritte.jpg","desc_th":"เฟรนช์ฟรายส์ทอดกรอบสีทอง","group_th":"เครื่องเคียง"},{"id":"m9","group":"Contorni","name":"Spinaci Saltati all'Aglio","desc":"Sautéed spinach with garlic.","price":150,"pricePlaceholder":true,"tags":["veg"],"img":"img/menu/spinaci-saltati.jpg","desc_th":"ผักโขมผัดกระเทียม","group_th":"เครื่องเคียง"},{"id":"m10","group":"Contorni","name":"Cestino di Pane","desc":"Homemade bread basket.","price":90,"pricePlaceholder":true,"tags":["veg"],"img":"img/menu/cestino-di-pane.jpg","desc_th":"ตะกร้าขนมปังโฮมเมด","group_th":"เครื่องเคียง"}],"name_th":"อาหารจานหลัก"},{"id":"pizza","name":"Pizza","items":[{"id":"z01","group":"Classica","name":"Margherita","desc":"San Marzano tomato sauce, mozzarella and fresh basil.","price":290,"pricePlaceholder":true,"tags":["veg"],"img":"img/menu/pizza-margherita.jpg","desc_th":"ซอสมะเขือเทศซานมาร์ซาโน มอสซาเรลล่า และโหระพาสด","group_th":"คลาสสิก"},{"id":"z02","group":"Classica","name":"Diavola Piccante","desc":"San Marzano tomato sauce, mozzarella and spicy Italian salami.","price":350,"pricePlaceholder":true,"tags":["spicy"],"img":"img/menu/diavola-piccante.jpg","desc_th":"ซอสมะเขือเทศซานมาร์ซาโน มอสซาเรลล่า และซาลามี่อิตาเลียนรสเผ็ด","group_th":"คลาสสิก"},{"id":"z03","group":"Classica","name":"Cinque Formaggi","desc":"White base with mozzarella, Parmesan, Gorgonzola, Pecorino and creamy stracciatella.","price":390,"pricePlaceholder":true,"tags":["veg"],"img":"img/menu/cinque-formaggi.jpg","desc_th":"พิซซ่าหน้าขาว กับมอสซาเรลล่า พาร์เมซาน กอร์กอนโซล่า เปโกริโน และสตราชาเตลล่าเนื้อครีมมี่","group_th":"คลาสสิก"},{"id":"z04","group":"Classica","name":"Hawaiian","desc":"San Marzano tomato sauce, mozzarella, cooked ham and pineapple.","price":340,"pricePlaceholder":true,"img":"img/menu/pizza-board.jpg","desc_th":"ซอสมะเขือเทศซานมาร์ซาโน มอสซาเรลล่า แฮม และสับปะรด","group_th":"คลาสสิก"},{"id":"z05","group":"Classica","name":"Pizza Carnivora","desc":"San Marzano tomato sauce, mozzarella, ham, bacon, Italian sausage and spicy salami.","price":420,"pricePlaceholder":true,"img":"img/menu/pizza-carnivora.jpg","desc_th":"ซอสมะเขือเทศซานมาร์ซาโน มอสซาเรลล่า แฮม เบคอน ไส้กรอกอิตาเลียน และซาลามี่รสเผ็ด","group_th":"คลาสสิก"},{"id":"z06","group":"Classica","name":"Salsiccia e Spinaci","desc":"White base with mozzarella, sautéed spinach and Italian sausage.","price":360,"pricePlaceholder":true,"img":"img/menu/pizza-greens.jpg","desc_th":"พิซซ่าหน้าขาว กับมอสซาเรลล่า ผักโขมผัด และไส้กรอกอิตาเลียน","group_th":"คลาสสิก"},{"id":"z07","group":"Classica","name":"Pizza Napoli","desc":"Tomato sauce, mozzarella, anchovies, capers and oregano, finished with extra virgin olive oil. A traditional Neapolitan classic with bold Mediterranean flavours.","price":340,"pricePlaceholder":true,"img":"img/menu/pizza-napoli.jpg","desc_th":"ซอสมะเขือเทศ มอสซาเรลล่า ปลาแอนโชวี่ เคเปอร์ และออริกาโน ราดน้ำมันมะกอกเอ็กซ์ตร้าเวอร์จิ้น พิซซ่าคลาสสิกแบบเนเปิลส์ รสชาติเมดิเตอร์เรเนียนเข้มข้น","group_th":"คลาสสิก"},{"id":"z08","group":"Signatures","name":"La Patatona","desc":"Basil pesto, fior di latte mozzarella, oven-roasted potatoes, spicy provola cheese, Italian sausage and fresh rosemary.","price":420,"pricePlaceholder":true,"img":"img/menu/la-patatona.jpg","desc_th":"เพสโต้โหระพา มอสซาเรลล่าฟิออร์ดิลัตเต มันฝรั่งอบ ชีสโปรโวล่ารสเผ็ด ไส้กรอกอิตาเลียน และโรสแมรี่สด","group_th":"ซิกเนเจอร์"},{"id":"z09","group":"Signatures","name":"La Tartufina","desc":"Truffle cream, fior di latte mozzarella, cherry tomatoes, Italian sausage and mushrooms.","price":450,"pricePlaceholder":true,"img":"img/menu/la-tartufina.jpg","desc_th":"ครีมทรัฟเฟิล มอสซาเรลล่าฟิออร์ดิลัตเต มะเขือเทศเชอร์รี่ ไส้กรอกอิตาเลียน และเห็ด","group_th":"ซิกเนเจอร์"},{"id":"z10","group":"Signatures","name":"La Calabrese","desc":"San Marzano tomato sauce, fior di latte mozzarella, caramelised onions, spicy 'nduja, wild honey and creamy stracciatella.","price":450,"pricePlaceholder":true,"tags":["spicy"],"img":"img/menu/la-calabrese.jpg","desc_th":"ซอสมะเขือเทศซานมาร์ซาโน มอสซาเรลล่าฟิออร์ดิลัตเต หอมหัวใหญ่คาราเมล อันดูยารสเผ็ด น้ำผึ้งป่า และสตราชาเตลล่าเนื้อครีมมี่","group_th":"ซิกเนเจอร์"},{"id":"z11","group":"Signatures","name":"Tartufata al Pistacchio","desc":"Truffle cream, mozzarella, mortadella, 24-month Parma ham, creamy stracciatella and truffle oil.","price":490,"pricePlaceholder":true,"img":"img/menu/tartufata-al-pistacchio.jpg","desc_th":"ครีมทรัฟเฟิล มอสซาเรลล่า มอร์ตาเดลล่า แฮมพาร์มาบ่ม 24 เดือน สตราชาเตลล่าเนื้อครีมมี่ และน้ำมันทรัฟเฟิล","group_th":"ซิกเนเจอร์"},{"id":"z12","group":"Signatures","name":"Emilia Croccante","desc":"Crispy pizza base topped after baking with mortadella, 24-month Parma ham, fresh rocket and creamy stracciatella.","price":490,"pricePlaceholder":true,"img":"img/menu/emilia-croccante.jpg","desc_th":"แป้งพิซซ่ากรอบ โรยหน้าหลังอบด้วยมอร์ตาเดลล่า แฮมพาร์มาบ่ม 24 เดือน ร็อกเก็ตสด และสตราชาเตลล่าเนื้อครีมมี่","group_th":"ซิกเนเจอร์"}],"name_th":"พิซซ่า"},{"id":"dolci","name":"Dolci","items":[{"id":"d1","name":"Tiramisù Tradizionale","desc":"Classic Italian coffee-flavoured dessert.","price":220,"pricePlaceholder":true,"img":"img/menu/tiramisu.jpg","desc_th":"ของหวานอิตาเลียนคลาสสิกรสกาแฟ"},{"id":"d2","name":"Panna Cotta alla Vaniglia","desc":"Silky vanilla panna cotta with berry sauce.","price":190,"pricePlaceholder":true,"img":"img/menu/panna-cotta-alla-vaniglia.jpg","desc_th":"พันนาคอตต้าวานิลลาเนื้อเนียนนุ่ม กับซอสเบอร์รี่"},{"id":"d3","name":"Profiteroles al Cioccolato","desc":"Cream-filled profiteroles covered in chocolate sauce.","price":220,"pricePlaceholder":true,"img":"img/menu/profiteroles-al-cioccolato.jpg","desc_th":"โปรฟิเทอโรลสอดไส้ครีม ราดซอสช็อกโกแลต"},{"id":"d4","name":"Torta Calda al Cioccolato Fondente","desc":"Warm dark chocolate cake.","price":240,"pricePlaceholder":true,"img":"img/menu/torta-calda-al-cioccolato-fondente.jpg","desc_th":"เค้กช็อกโกแลตเข้มข้นอุ่นๆ"},{"id":"d5","name":"Affogato al Caffè Italiano","desc":"Vanilla gelato topped with hot Italian espresso.","price":160,"pricePlaceholder":true,"img":"img/menu/affogato-al-caffe-italiano.jpg","desc_th":"เจลาโต้วานิลลา ราดเอสเปรสโซ่อิตาเลียนร้อนๆ"},{"id":"d6","name":"Gelato Artigianale","desc":"Vanilla • Chocolate • Lemon Sorbet","price":150,"pricePlaceholder":true,"options":[{"name":"Flavour","type":"single","required":true,"choices":[{"name":"Vanilla","name_th":"วานิลลา"},{"name":"Chocolate","name_th":"ช็อกโกแลต"},{"name":"Lemon Sorbet","name_th":"ซอร์เบต์มะนาว"}],"name_th":"รสชาติ"}],"img":"img/menu/gelato-artigianale.jpg","desc_th":"วานิลลา • ช็อกโกแลต • ซอร์เบต์มะนาว"}],"name_th":"ของหวาน"}]};</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+
+  // ---------- language (English / Thai) ----------
+  // Interface text lives here. Dish names stay Italian; descriptions, categories and options carry *_th fields in the menu.
+  const T = {
+    en: {
+      instTitle: "Get the Jerrado's app", instIos: 'Tap {share} then <b style="display:inline">Add to Home Screen</b>.', instAndroid: 'Install it on your phone for one-tap ordering.', instBtn: 'Install', instClose: 'Close',
+      demo: 'Demo · any name and number work · the SMS code shows on screen · no real payment',
+      homeAria: "Jerrado's home: change name or number", search: 'Search the menu', viewOrder: 'View order',
+      badTitle: 'Please scan the QR code on your table', badSub: 'This link is missing the table information. Ask a staff member if you need help.',
+      menuFail: 'Menu could not load. Please try again.',
+      sent: 'Order sent!', stNew: 'Received', stPrep: 'Preparing', stServed: 'Served', orderMore: 'Order something else',
+      kicker: 'Cucina italiana · Bangkok', lede: "Order from your phone and we'll bring everything to your table.",
+      start: 'Start your order', continueAs: 'Continue as {name}', heroTable: 'Tavolo {n}',
+      vIntro: "Before we start: your name and mobile number. We'll text you a 6-digit code to confirm it's you.",
+      yourName: 'Your name', namePh: 'e.g. Somchai', mobile: 'Mobile number', ccAria: 'Country code',
+      notThai: 'Not a Thai number? Tap the country code to change it.',
+      consent: "I agree that Jerrado's may use my name and number to process this order and contact me about it.",
+      sendCode: 'Send code by SMS', sending: 'Sending…', enterCode: 'Enter the code', sentTo: 'We sent a 6-digit code to',
+      changeNum: 'Change number', codeAria: '6-digit code', verify: 'Verify', checking: 'Checking…',
+      resend: 'Resend code', resendIn: 'Resend code in {s}s', backMenu: 'Back to menu',
+      testCode: 'Test mode (no SMS provider connected yet): your code is', thanks: 'Thanks, {name}! Your number is verified.',
+      howAria: 'How ordering works', how1: 'Choose from the menu', how2: 'PromptPay or card, right here', how3: "The kitchen starts once you've paid",
+      proverb: 'At the table, no one grows old. An Italian saying.',
+      payTitle: 'Pay to send your order', paySub: 'Your order goes to the kitchen as soon as your payment is confirmed.',
+      qrAlt: 'PromptPay QR code', qrHelp: "Open any Thai banking app and scan this QR. Paying from this phone? Save the image, then choose it from your banking app's scan screen.",
+      saveQr: 'Save QR image', cardHelp: "Card payment opens on our payment provider's secure page.", waiting: 'Waiting for payment',
+      testPay: "<b>Test mode:</b> no real payment provider is connected yet, so the QR above can't be paid.",
+      simPaid: 'Simulate successful payment', simFail: 'Simulate failed payment', backCart: 'Back to my cart',
+      close: 'Close', less: 'Less', more: 'More', remove: 'Remove', addToOrder: 'Add to order',
+      yourOrder: 'Your order', noteLabel: 'Note for the kitchen (allergies, etc.)', notePh: 'e.g. no nuts, please',
+      payWith: 'Pay with', total: 'Total', vatNote: 'Prices include VAT. Payment is required before your order is sent to the kitchen.',
+      continuePay: 'Continue to payment · {sum}', startingPay: 'Starting payment…',
+      table: 'Table {n}', tableName: 'Table {n} · {name}', orderingAs: 'Ordering as', notYou: 'Not you?',
+      veg: 'Vegetarian', spicy: 'Spicy', soldOut: 'Sold<br>out', noMatch: 'No dishes match “{q}”.',
+      required: 'Required', optional: 'Optional', special: 'Special request', specialPh: 'e.g. no onions',
+      pleaseChoose: 'Please choose {x}', added: 'Added {q} × {name}', payFor: 'Table {n} · {c} item(s)',
+      timeUp: 'Payment time ran out. Your cart is still saved, so you can try again.',
+      payFail: 'The payment did not go through. Your cart is still saved. Please try again.',
+      payNotThrough: 'Your payment did not go through. Please try again.',
+      orderNo: 'Order #{id}', paidBy: 'Paid {sum} by {m}', totalPaid: 'Total paid',
+      cancelled: 'Cancelled by staff. Please speak to a staff member about your refund.',
+      genericErr: 'Something went wrong. Please try again.', noConn: 'No connection. Please check your internet and try again.',
+      wrongCode: 'Wrong code. Please try again.', langBtn: 'ไทย', langAria: 'เปลี่ยนเป็นภาษาไทย',
+    },
+    th: {
+      instTitle: 'ติดตั้งแอป Jerrado\'s', instIos: 'แตะ {share} แล้วเลือก <b style="display:inline">เพิ่มไปยังหน้าจอโฮม</b>', instAndroid: 'ติดตั้งไว้ในโทรศัพท์ เพื่อสั่งอาหารได้ในแตะเดียว', instBtn: 'ติดตั้ง', instClose: 'ปิด',
+      demo: 'โหมดทดลอง · ใช้ชื่อและเบอร์ใดก็ได้ · รหัส SMS แสดงบนหน้าจอ · ไม่มีการเก็บเงินจริง',
+      homeAria: "หน้าแรก Jerrado's: เปลี่ยนชื่อหรือเบอร์โทร", search: 'ค้นหาเมนู', viewOrder: 'ดูรายการสั่ง',
+      badTitle: 'กรุณาสแกนคิวอาร์โค้ดบนโต๊ะของคุณ', badSub: 'ลิงก์นี้ไม่มีข้อมูลโต๊ะ หากต้องการความช่วยเหลือ กรุณาติดต่อพนักงาน',
+      menuFail: 'โหลดเมนูไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',
+      sent: 'ส่งคำสั่งซื้อแล้ว!', stNew: 'รับออร์เดอร์แล้ว', stPrep: 'กำลังเตรียม', stServed: 'เสิร์ฟแล้ว', orderMore: 'สั่งอาหารเพิ่ม',
+      kicker: 'Cucina italiana · กรุงเทพฯ', lede: 'สั่งอาหารจากโทรศัพท์ของคุณ แล้วเราจะนำทุกอย่างมาเสิร์ฟที่โต๊ะ',
+      start: 'เริ่มสั่งอาหาร', continueAs: 'สั่งต่อในชื่อ {name}', heroTable: 'โต๊ะ {n}',
+      vIntro: 'ก่อนเริ่ม: กรุณากรอกชื่อและเบอร์มือถือ เราจะส่งรหัส 6 หลักทาง SMS เพื่อยืนยันตัวตน',
+      yourName: 'ชื่อของคุณ', namePh: 'เช่น สมชาย', mobile: 'เบอร์มือถือ', ccAria: 'รหัสประเทศ',
+      notThai: 'ไม่ใช่เบอร์ไทย? แตะที่รหัสประเทศเพื่อเปลี่ยน',
+      consent: "ข้าพเจ้ายินยอมให้ Jerrado's ใช้ชื่อและเบอร์โทรของข้าพเจ้าเพื่อดำเนินการคำสั่งซื้อนี้ และติดต่อเกี่ยวกับคำสั่งซื้อ",
+      sendCode: 'ส่งรหัสทาง SMS', sending: 'กำลังส่ง…', enterCode: 'กรอกรหัส', sentTo: 'เราส่งรหัส 6 หลักไปที่',
+      changeNum: 'เปลี่ยนเบอร์', codeAria: 'รหัส 6 หลัก', verify: 'ยืนยัน', checking: 'กำลังตรวจสอบ…',
+      resend: 'ส่งรหัสอีกครั้ง', resendIn: 'ส่งรหัสอีกครั้งได้ใน {s} วินาที', backMenu: 'กลับไปที่เมนู',
+      testCode: 'โหมดทดสอบ (ยังไม่ได้เชื่อมต่อผู้ให้บริการ SMS): รหัสของคุณคือ', thanks: 'ขอบคุณ คุณ{name}! ยืนยันเบอร์โทรเรียบร้อยแล้ว',
+      howAria: 'วิธีสั่งอาหาร', how1: 'เลือกจากเมนู', how2: 'ชำระผ่านพร้อมเพย์หรือบัตรได้ที่นี่', how3: 'ครัวเริ่มทำทันทีเมื่อชำระเงินแล้ว',
+      proverb: 'ที่โต๊ะอาหาร ไม่มีใครแก่ลง — สุภาษิตอิตาเลียน',
+      payTitle: 'ชำระเงินเพื่อส่งคำสั่งซื้อ', paySub: 'คำสั่งซื้อจะถูกส่งไปที่ครัวทันทีที่ยืนยันการชำระเงิน',
+      qrAlt: 'คิวอาร์โค้ดพร้อมเพย์', qrHelp: 'เปิดแอปธนาคารใดก็ได้แล้วสแกนคิวอาร์นี้ หากชำระจากโทรศัพท์เครื่องนี้ ให้บันทึกรูปภาพ แล้วเลือกรูปจากหน้าสแกนของแอปธนาคาร',
+      saveQr: 'บันทึกรูปคิวอาร์', cardHelp: 'การชำระด้วยบัตรจะเปิดในหน้าปลอดภัยของผู้ให้บริการชำระเงิน', waiting: 'รอการชำระเงิน',
+      testPay: '<b>โหมดทดสอบ:</b> ยังไม่ได้เชื่อมต่อผู้ให้บริการชำระเงินจริง จึงยังชำระผ่านคิวอาร์นี้ไม่ได้',
+      simPaid: 'จำลองการชำระเงินสำเร็จ', simFail: 'จำลองการชำระเงินไม่สำเร็จ', backCart: 'กลับไปที่ตะกร้า',
+      close: 'ปิด', less: 'ลด', more: 'เพิ่ม', remove: 'ลบ', addToOrder: 'เพิ่มในรายการ',
+      yourOrder: 'รายการของคุณ', noteLabel: 'หมายเหตุถึงครัว (เช่น อาหารที่แพ้)', notePh: 'เช่น ไม่ใส่ถั่ว',
+      payWith: 'ชำระด้วย', total: 'ยอดรวม', vatNote: 'ราคารวมภาษีมูลค่าเพิ่มแล้ว ต้องชำระเงินก่อนจึงจะส่งคำสั่งซื้อไปที่ครัว',
+      continuePay: 'ไปที่การชำระเงิน · {sum}', startingPay: 'กำลังเริ่มการชำระเงิน…',
+      table: 'โต๊ะ {n}', tableName: 'โต๊ะ {n} · {name}', orderingAs: 'สั่งในชื่อ', notYou: 'ไม่ใช่คุณ?',
+      veg: 'มังสวิรัติ', spicy: 'เผ็ด', soldOut: 'หมด', noMatch: 'ไม่พบเมนูที่ตรงกับ “{q}”',
+      required: 'จำเป็น', optional: 'ไม่บังคับ', special: 'คำขอพิเศษ', specialPh: 'เช่น ไม่ใส่หัวหอม',
+      pleaseChoose: 'กรุณาเลือก{x}', added: 'เพิ่ม {q} × {name} แล้ว', payFor: 'โต๊ะ {n} · {c} รายการ',
+      timeUp: 'หมดเวลาชำระเงิน ตะกร้าของคุณยังถูกบันทึกไว้ สามารถลองใหม่ได้',
+      payFail: 'การชำระเงินไม่สำเร็จ ตะกร้าของคุณยังถูกบันทึกไว้ กรุณาลองใหม่อีกครั้ง',
+      payNotThrough: 'การชำระเงินไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',
+      orderNo: 'คำสั่งซื้อ #{id}', paidBy: 'ชำระแล้ว {sum} ผ่าน {m}', totalPaid: 'ยอดชำระทั้งหมด',
+      cancelled: 'พนักงานยกเลิกคำสั่งซื้อนี้แล้ว กรุณาติดต่อพนักงานเรื่องการคืนเงิน',
+      genericErr: 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง', noConn: 'ไม่มีการเชื่อมต่อ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',
+      wrongCode: 'รหัสไม่ถูกต้อง กรุณาลองใหม่', langBtn: 'EN', langAria: 'Switch to English',
+    },
+  };
+  // Messages the server sends in English, shown in Thai when Thai is picked.
+  const SERVER_TH = {
+    'Something went wrong. Please try again.': 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
+    'Please enter your name.': 'กรุณากรอกชื่อของคุณ',
+    'Please enter a valid mobile number for the country code you picked.': 'กรุณากรอกเบอร์มือถือให้ถูกต้องตามรหัสประเทศที่เลือก',
+    'Please agree to the use of your number for this order.': 'กรุณายินยอมให้ใช้เบอร์โทรของคุณสำหรับคำสั่งซื้อนี้',
+    'This QR code is not valid. Please ask a staff member.': 'คิวอาร์โค้ดนี้ใช้ไม่ได้ กรุณาติดต่อพนักงาน',
+    'Please wait a few seconds before asking for a new code.': 'กรุณารอสักครู่ก่อนขอรหัสใหม่',
+    'Too many codes requested. Please ask a staff member for help.': 'ขอรหัสหลายครั้งเกินไป กรุณาติดต่อพนักงาน',
+    'We could not send the SMS. Please try again or ask a staff member.': 'ส่ง SMS ไม่สำเร็จ กรุณาลองใหม่หรือติดต่อพนักงาน',
+    'This code has expired. Please request a new one.': 'รหัสหมดอายุแล้ว กรุณาขอรหัสใหม่',
+    'Too many wrong attempts. Please request a new code.': 'กรอกรหัสผิดหลายครั้งเกินไป กรุณาขอรหัสใหม่',
+    'Wrong code. Please try again.': 'รหัสไม่ถูกต้อง กรุณาลองใหม่',
+    'Please verify your phone number first.': 'กรุณายืนยันเบอร์โทรก่อน',
+    'Please choose a payment method.': 'กรุณาเลือกวิธีชำระเงิน',
+    'Too many orders in a short time. Please ask a staff member.': 'สั่งอาหารหลายครั้งในเวลาสั้นๆ กรุณาติดต่อพนักงาน',
+    'Payment could not be started. Please try again.': 'เริ่มการชำระเงินไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',
+    'Order not found': 'ไม่พบคำสั่งซื้อ',
+    'Your cart is empty.': 'ตะกร้าของคุณว่างอยู่',
+    'Too many lines in one order.': 'รายการในคำสั่งซื้อมากเกินไป',
+    'An item in your cart is no longer on the menu.': 'มีรายการในตะกร้าที่ไม่มีในเมนูแล้ว',
+    'Invalid quantity.': 'จำนวนไม่ถูกต้อง',
+  };
+  const SERVER_TH_RX = [
+    [/^Wrong code\. (\d+) attempt\(s\) left\.$/, (m) => `รหัสไม่ถูกต้อง เหลือโอกาสอีก ${m[1]} ครั้ง`],
+    [/^Sorry, (.+) just sold out\.$/, (m) => `ขออภัย ${m[1]} เพิ่งหมด`],
+    [/^Choose one (.+) for (.+)\.$/, (m) => `กรุณาเลือก${thWord(m[1])}เพียงอย่างเดียวสำหรับ ${m[2]}`],
+    [/^Please choose (.+) for (.+)\.$/, (m) => `กรุณาเลือก${thWord(m[1])}สำหรับ ${m[2]}`],
+    [/^Invalid option for (.+)\.$/, (m) => `ตัวเลือกไม่ถูกต้องสำหรับ ${m[1]}`],
+  ];
+  const COUNTRY_TH = { TH: 'ไทย', SG: 'สิงคโปร์', MY: 'มาเลเซีย', CN: 'จีน', HK: 'ฮ่องกง', TW: 'ไต้หวัน', JP: 'ญี่ปุ่น', KR: 'เกาหลีใต้', IN: 'อินเดีย',
+    ID: 'อินโดนีเซีย', PH: 'ฟิลิปปินส์', VN: 'เวียดนาม', MM: 'เมียนมา', KH: 'กัมพูชา', LA: 'ลาว', AU: 'ออสเตรเลีย', NZ: 'นิวซีแลนด์', GB: 'สหราชอาณาจักร',
+    IE: 'ไอร์แลนด์', DE: 'เยอรมนี', FR: 'ฝรั่งเศส', IT: 'อิตาลี', ES: 'สเปน', NL: 'เนเธอร์แลนด์', CH: 'สวิตเซอร์แลนด์', SE: 'สวีเดน', RU: 'รัสเซีย',
+    IL: 'อิสราเอล', AE: 'สหรัฐอาหรับเอมิเรตส์', SA: 'ซาอุดีอาระเบีย', US: 'สหรัฐอเมริกา', CA: 'แคนาดา', BR: 'บราซิล' };
+  let lang = store.get('jerrados-lang', null) || ((navigator.language || '').toLowerCase().startsWith('th') ? 'th' : 'en');
+  const t = (k, v = {}) => String((T[lang] && T[lang][k]) ?? T.en[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? '');
+  const L = (o, f) => (o && lang === 'th' && o[f + '_th']) || (o ? o[f] : '');   // a menu field in the current language
+  let WORD_TH = {};                                                                // English option/group names -> Thai, from the menu
+  const thWord = (w) => WORD_TH[w] || w;
+  const trErr = (msg) => {
+    if (lang !== 'th' || !msg) return msg;
+    if (SERVER_TH[msg]) return SERVER_TH[msg];
+    for (const [rx, f] of SERVER_TH_RX) { const m = msg.match(rx); if (m) return f(m); }
+    return msg;
+  };
+  function applyStatic() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); }); // our own dictionary text only
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('[data-i18n-alt]').forEach((el) => { el.alt = t(el.dataset.i18nAlt); });
+    document.querySelectorAll('[data-lang-toggle]').forEach((b) => { b.textContent = t('langBtn'); b.setAttribute('aria-label', t('langAria')); });
+  }
+
+  const DEMO = !!window.DEMO_MENU;
+  const params = new URLSearchParams(location.search);
+  const pathTable = (location.pathname.match(/\/t\/(\d+)/) || [])[1];
+  const table = Number(pathTable || params.get('table') || (DEMO ? 7 : 0));
+  const key = params.get('k') || '';
+  const CART_KEY = `jerrados-cart-${table}`;
+  const PENDING_KEY = CART_KEY + '-pending'; // order waiting for payment
+  const LAST_KEY = CART_KEY + '-last';       // paid order being followed
+  const SESSION_KEY = 'jerrados-session';
+  // Country codes offered in the picker. Thailand first (default), then the region, then the rest.
+  const COUNTRIES = [
+    ['TH', 'Thailand', 66, '081 234 5678'], ['SG', 'Singapore', 65, '9123 4567'], ['MY', 'Malaysia', 60, '012 345 6789'],
+    ['CN', 'China', 86, '131 2345 6789'], ['HK', 'Hong Kong', 852, '5123 4567'], ['TW', 'Taiwan', 886, '0912 345 678'],
+    ['JP', 'Japan', 81, '090 1234 5678'], ['KR', 'South Korea', 82, '010 2000 0000'], ['IN', 'India', 91, '081234 56789'],
+    ['ID', 'Indonesia', 62, '0812 345 678'], ['PH', 'Philippines', 63, '0905 123 4567'], ['VN', 'Vietnam', 84, '091 234 56 78'],
+    ['MM', 'Myanmar', 95, '09 212 3456'], ['KH', 'Cambodia', 855, '091 234 567'], ['LA', 'Laos', 856, '020 23 123 456'],
+    ['AU', 'Australia', 61, '0412 345 678'], ['NZ', 'New Zealand', 64, '021 123 4567'], ['GB', 'United Kingdom', 44, '07400 123456'],
+    ['IE', 'Ireland', 353, '085 012 3456'], ['DE', 'Germany', 49, '01512 3456789'], ['FR', 'France', 33, '06 12 34 56 78'],
+    ['IT', 'Italy', 39, '312 345 6789'], ['ES', 'Spain', 34, '612 34 56 78'], ['NL', 'Netherlands', 31, '06 12345678'],
+    ['CH', 'Switzerland', 41, '078 123 45 67'], ['SE', 'Sweden', 46, '070 123 45 67'], ['RU', 'Russia', 7, '912 345 6789'],
+    ['IL', 'Israel', 972, '050 234 5678'], ['AE', 'United Arab Emirates', 971, '050 123 4567'], ['SA', 'Saudi Arabia', 966, '051 234 5678'],
+    ['US', 'United States', 1, '(201) 555-0123'], ['CA', 'Canada', 1, '(506) 234-5678'], ['BR', 'Brazil', 55, '(11) 96123-4567'],
+  ];
+  const METHODS = { en: { promptpay: ['PromptPay QR', 'Any Thai banking app'], card: ['Card', 'Visa · Mastercard · JCB'] },
+                   th: { promptpay: ['พร้อมเพย์ QR', 'แอปธนาคารไทยได้ทุกแอป'], card: ['บัตร', 'Visa · Mastercard · JCB'] } };
+  const methodName = (m, i = 0) => ((METHODS[lang][m] || [m, ''])[i]);
+
+  let menu, config, cur = '฿';
+  let cart = store.get(CART_KEY, []);
+  let session = store.get(SESSION_KEY, null);
+  let method = store.get('jerrados-method', 'promptpay');
+  let editing = null;
+  let afterVerify = null;
+  const money = (n) => cur + Number(n).toLocaleString('en-US');
+  const items = () => menu.categories.flatMap((c) => c.items);
+  const byId = (id) => items().find((i) => i.id === id);
+  const saveCart = () => store.set(CART_KEY, cart);
+  const hasSession = () => session && session.expiresAt > Date.now();
+
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  function show(id) {
+    ['app', 'verify', 'pay', 'done', 'badLink'].forEach((s) => $(s).classList.toggle('hidden', s !== id));
+    scrollTo(0, 0);
+  }
+  const showErr = (id, msg) => { $(id).textContent = msg; $(id).classList.toggle('hidden', !msg); };
+
+  async function api(path, body, extraHeaders = {}) {
+    const res = await fetch(path, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'Content-Type': 'application/json', ...(hasSession() ? { 'x-session': session.token } : {}), ...extraHeaders },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.error || T.en.genericErr); e.data = data; e.status = res.status; throw e; }
+    return data;
+  }
+  const netMsg = (err) => (err instanceof TypeError ? t('noConn') : trErr(err.message));
+
+  // ---------- demo stand-ins (used only by the standalone demo file) ----------
+  const demo = {
+    code: null, order: null,
+    async otpSend(b) {
+      await new Promise((r) => setTimeout(r, 500));
+      if ((b.name || '').trim().length < 2) throw new Error('Please enter your name.');
+      if (!demoPhone(b.phone, b.country)) throw new Error('Please enter a valid mobile number for the country code you picked.');
+      if (!b.consent) throw new Error('Please agree to the use of your number for this order.');
+      demo.code = String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
+      return { phone: demoPhone(b.phone, b.country), resendAfter: 30, testCode: demo.code };
+    },
+    async otpVerify(b) {
+      await new Promise((r) => setTimeout(r, 400));
+      if (b.code !== demo.code) throw new Error(T.en.wrongCode);
+      return { token: 'demo', name: $('vName').value.trim(), phone: demoPhone(b.phone, b.country), expiresAt: Date.now() + 4 * 3600e3 };
+    },
+    async createOrder(b) {
+      await new Promise((r) => setTimeout(r, 600));
+      const lines = b.items.map((l) => { const it = byId(l.id); const u = unitPrice(it, l.options);
+        return { name: it.name, qty: l.qty, options: Object.values(l.options).flat(), note: l.note, lineTotal: u * l.qty }; });
+      const total = lines.reduce((s, l) => s + l.lineTotal, 0);
+      demo.order = { id: 'demo', table, status: 'awaiting_payment', items: lines, total,
+        payment: { status: 'pending', method: b.method, expiresAt: Date.now() + 15 * 60e3, qrImage: b.method === 'promptpay' ? demoQr() : undefined } };
+      return demo.order;
+    },
+    settle(outcome) {
+      const o = demo.order;
+      if (outcome === 'paid') { o.status = 'new'; o.payment.status = 'paid'; } else o.payment.status = 'failed';
+      return o;
+    },
+  };
+  // Rough check for the standalone demo only. The real server validates with libphonenumber-js.
+  function demoPhone(input, iso) {
+    const raw = String(input || '').trim();
+    let d = raw.replace(/\D/g, '');
+    let dial;
+    if (raw.startsWith('+')) { dial = ''; } else {
+      dial = String((COUNTRIES.find((c) => c[0] === iso) || COUNTRIES[0])[2]);
+      d = d.replace(/^0/, '');
+      if (iso === 'TH' && !/^[689]\d{8}$/.test(d)) return null;
+      if (iso === 'SG' && !/^[89]\d{7}$/.test(d)) return null;
+    }
+    const full = dial + d;
+    return full.length >= 8 && full.length <= 15 ? '+' + (dial ? dial + ' ' + d : d) : null;
+  }
+  function demoQr() { // a sample QR-like pattern drawn on a canvas, clearly not payable
+    const c = document.createElement('canvas'), n = 29, s = 10; c.width = c.height = n * s;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#111';
+    let seed = 7; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (rnd() > 0.55) g.fillRect(x * s, y * s, s, s);
+    [[0, 0], [n - 7, 0], [0, n - 7]].forEach(([x, y]) => { g.fillStyle = '#111'; g.fillRect(x * s, y * s, 7 * s, 7 * s);
+      g.fillStyle = '#fff'; g.fillRect((x + 1) * s, (y + 1) * s, 5 * s, 5 * s); g.fillStyle = '#111'; g.fillRect((x + 2) * s, (y + 2) * s, 3 * s, 3 * s); });
+    return c.toDataURL('image/png');
+  }
+
+  // ---------- load ----------
+  async function load() {
+    if (!table || (!DEMO && !key)) { show('badLink'); return; }
+    if (DEMO) {
+      menu = window.DEMO_MENU; config = { verifyAt: 'start', paymentMethods: ['promptpay', 'card'], testMode: { sms: true, payments: true } };
+      $('demoBanner').classList.remove('hidden'); document.body.classList.add('has-banner');
+    } else {
+      try { [menu, config] = await Promise.all([api('/api/menu'), api('/api/config')]); }
+      catch { show('badLink'); $('badLink').querySelector('h1').textContent = t('menuFail'); return; }
+    }
+    cur = menu.currency || '฿';
+    buildWords();
+    if (!config.paymentMethods.includes(method)) method = config.paymentMethods[0];
+    setTableLabels();
+    cart = cart.filter((l) => byId(l.id));
+    render(); renderCart(); renderWho();
+
+    // Coming back from a card payment page, or reopened the page mid-payment?
+    const pendingId = params.get('order') || store.get(PENDING_KEY, null);
+    if (pendingId && !DEMO) {
+      try {
+        const o = await api('/api/orders/' + pendingId);
+        if (o.status === 'awaiting_payment' && o.payment.status === 'pending') { showPay(o); return; }
+        if (o.payment.status === 'paid') { paid(o); return; }
+        store.del(PENDING_KEY);
+        if (params.get('order')) { show('app'); openCart(); showErr('cartError', t('payNotThrough')); return; }
+      } catch { store.del(PENDING_KEY); }
+    }
+    if (config.verifyAt === 'start' && !hasSession()) { openVerify(null); return; }
+    show('app');
+    const last = store.get(LAST_KEY, null);
+    if (last && !DEMO) watchOrder(last, true);
+  }
+
+  function renderWho() {
+    $('tablePill').textContent = hasSession() ? t('tableName', { n: table, name: session.name }) : t('table', { n: table });
+    $('cartWho').classList.toggle('hidden', !hasSession());
+    if (hasSession()) $('cartWho').innerHTML = `<span>${esc(t('orderingAs'))} <b>${esc(session.name)}</b> · ${esc(session.phone)}</span><button class="link" id="notMe">${esc(t('notYou'))}</button>`;
+  }
+  $('cartWho').addEventListener('click', (e) => {
+    if (e.target.id !== 'notMe') return;
+    session = null; store.del(SESSION_KEY); renderWho(); closeSheets();
+    openVerify(() => { show('app'); openCart(); });
+  });
+
+  // ---------- phone verification ----------
+  function renderCountries() {
+    const keep = $('vCountry').value;
+    $('vCountry').innerHTML = COUNTRIES.map(([iso, name, dial]) => `<option value="${iso}">${esc(lang === 'th' ? COUNTRY_TH[iso] || name : name)} (+${dial})</option>`).join('');
+    if (keep) $('vCountry').value = keep;
+  }
+  renderCountries();
+  function setCountry(iso) {
+    const c = COUNTRIES.find((x) => x[0] === iso) || COUNTRIES[0];
+    $('vCountry').value = c[0]; $('ccLabel').textContent = '+' + c[2]; $('vPhone').placeholder = c[3];
+  }
+  $('vCountry').addEventListener('change', (e) => { setCountry(e.target.value); store.set('jerrados-country', e.target.value); $('vPhone').focus(); });
+  setCountry(store.get('jerrados-country', 'TH'));
+  function openVerify(then) {
+    afterVerify = then;
+    $('vStep1').classList.remove('hidden'); $('vStep2').classList.add('hidden');
+    showErr('vErr1', ''); showErr('vErr2', '');
+    // Already verified (e.g. came back via the logo): offer a way back without re-verifying.
+    $('vBack').classList.toggle('hidden', config.verifyAt === 'start' && !hasSession());
+    setHeroLabel();
+    $('verify').classList.toggle('verified', hasSession());
+    show('verify');
+  }
+  // Home: tapping the logo goes back to the welcome screen. Name and number stay filled in,
+  // and the guest stays verified (and keeps their cart) unless they verify a different number.
+  $('homeBtn').onclick = () => {
+    closeSheets();
+    if (hasSession()) {
+      $('vName').value = session.name || '';
+      $('vPhone').value = session.phone || '';
+      $('vConsent').checked = true;
+    }
+    openVerify(null);
+  };
+  $('vBack').onclick = () => show('app');
+  // Landing hero: the photo loads from the same place as the dish photos; the button jumps to the form,
+  // or straight back to the menu for a guest who is already verified.
+  $('heroImg').src = (DEMO ? '' : '/') + 'img/hero.jpg';
+  $('heroStart').onclick = () => {
+    if (hasSession()) { show('app'); return; }
+    $('formBand').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    setTimeout(() => $($('vName').value ? 'vPhone' : 'vName').focus({ preventScroll: true }), 350);
+  };
+  let resendT;
+  function startResend(sec) {
+    clearInterval(resendT);
+    const b = $('vResend'); let left = sec; b.disabled = true;
+    const tick = () => { if (left <= 0) { clearInterval(resendT); b.disabled = false; b.textContent = t('resend'); return; } b.textContent = t('resendIn', { s: left-- }); };
+    tick(); resendT = setInterval(tick, 1000);
+  }
+  async function sendCode() {
+    const btn = $('vSend'); btn.disabled = true; btn.textContent = t('sending'); showErr('vErr1', ''); showErr('vErr2', '');
+    const body = { name: $('vName').value.trim(), phone: $('vPhone').value, country: $('vCountry').value, consent: $('vConsent').checked, table, k: key };
+    try {
+      const r = DEMO ? await demo.otpSend(body) : await api('/api/otp/send', body);
+      $('vPhoneShow').textContent = r.phone;
+      $('vTest').classList.toggle('hidden', !r.testCode);
+      $('vTest').innerHTML = r.testCode ? `${esc(t('testCode'))} <b>${esc(r.testCode)}</b>` : '';
+      $('vStep1').classList.add('hidden'); $('vStep2').classList.remove('hidden'); if (innerWidth < 860) $('formBand').scrollIntoView({ block: 'start' });
+      $('vCode').value = ''; $('vCode').focus();
+      startResend(r.resendAfter || 30);
+    } catch (err) {
+      if ($('vStep2').classList.contains('hidden')) showErr('vErr1', netMsg(err)); else showErr('vErr2', netMsg(err));
+    } finally { btn.disabled = false; btn.textContent = t('sendCode'); }
+  }
+  $('vSend').onclick = sendCode;
+  $('vResend').onclick = sendCode;
+  $('vChange').onclick = () => { clearInterval(resendT); $('vStep2').classList.add('hidden'); $('vStep1').classList.remove('hidden'); $('vPhone').focus(); };
+  $('vCode').addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    if (e.target.value.length === 6) verifyCode();
+  });
+  async function verifyCode() {
+    const btn = $('vVerify'); if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = t('checking'); showErr('vErr2', '');
+    const body = { phone: $('vPhone').value, country: $('vCountry').value, code: $('vCode').value };
+    try {
+      session = DEMO ? await demo.otpVerify(body) : await api('/api/otp/verify', body);
+      store.set(SESSION_KEY, session);
+      clearInterval(resendT); renderWho();
+      toast(t('thanks', { name: session.name }));
+      const then = afterVerify; afterVerify = null;
+      if (then) then(); else show('app');
+    } catch (err) { showErr('vErr2', netMsg(err)); $('vCode').select(); }
+    finally { btn.disabled = false; btn.textContent = t('verify'); }
+  }
+  $('vVerify').onclick = verifyCode;
+
+  // ---------- menu ----------
+  function render(filter = '') {
+    const q = filter.trim().toLowerCase();
+    const counts = {};
+    cart.forEach((l) => (counts[l.id] = (counts[l.id] || 0) + l.qty));
+    let html = '';
+    let any = false;
+    for (const c of menu.categories) {
+      const list = c.items.filter((i) => !q || [i.name, i.desc, i.desc_th].join(' ').toLowerCase().includes(q));
+      if (!list.length) continue;
+      any = true;
+      html += `<section class="cat" id="cat-${esc(c.id)}"><h2 class="cat-title">${esc(L(c, 'name'))}</h2>`;
+      let group = null;
+      for (const i of list) {
+        if (i.group && i.group !== group) { group = i.group; html += `<h3 class="group">${esc(L(i, 'group'))}</h3>`; }
+        const tags = (i.tags || []).map((tg) => `<span class="tag ${esc(tg)}">${tg === 'veg' ? esc(t('veg')) : tg === 'spicy' ? esc(t('spicy')) : esc(tg)}</span>`).join('');
+        html += `<button class="item ${i.soldOut ? 'soldout' : ''}" data-id="${esc(i.id)}" ${i.soldOut ? 'disabled' : ''}>
+          <div class="info"><div class="name">${esc(i.name)}</div><div class="desc">${esc(L(i, 'desc'))}</div>
+          <div class="meta"><span class="price">${money(i.price)}</span>${tags}</div></div>
+          <span class="add" aria-hidden="true">${i.soldOut ? t('soldOut') : '+'}${counts[i.id] ? `<span class="count">${counts[i.id]}</span>` : ''}</span>
+        </button>`;
+      }
+      html += '</section>';
+    }
+    $('menu').innerHTML = any ? html : `<div class="empty-search">${esc(t('noMatch', { q: filter }))}</div>`;
+    $('tabs').innerHTML = menu.categories.map((c) => `<button data-cat="${esc(c.id)}">${esc(L(c, 'name'))}</button>`).join('');
+    spy();
+  }
+
+  $('menu').addEventListener('click', (e) => {
+    const b = e.target.closest('.item'); if (!b || b.disabled) return;
+    openItem(byId(b.dataset.id));
+  });
+  $('tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if ($('search').value) { $('search').value = ''; render(); }
+    const s = $('cat-' + b.dataset.cat); if (s) s.scrollIntoView({ behavior: 'smooth' });
+  });
+  $('search').addEventListener('input', (e) => render(e.target.value));
+
+  function spy() {
+    const tabs = [...$('tabs').children];
+    let active = null;
+    for (const s of document.querySelectorAll('section.cat')) if (s.getBoundingClientRect().top < 120) active = s.id.slice(4);
+    if (!active && tabs[0]) active = tabs[0].dataset.cat;
+    tabs.forEach((t) => {
+      const on = t.dataset.cat === active;
+      if (on && !t.classList.contains('active')) t.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+      t.classList.toggle('active', on);
+    });
+  }
+  let spyRaf; addEventListener('scroll', () => { cancelAnimationFrame(spyRaf); spyRaf = requestAnimationFrame(spy); }, { passive: true });
+
+  // ---------- sheets ----------
+  function openSheet(el) {
+    $('backdrop').classList.remove('hidden'); el.classList.remove('hidden');
+    requestAnimationFrame(() => { $('backdrop').classList.add('show'); el.classList.add('show'); });
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSheets() {
+    document.querySelectorAll('.sheet.show').forEach((s) => { s.classList.remove('show'); setTimeout(() => s.classList.add('hidden'), 250); });
+    $('backdrop').classList.remove('show'); setTimeout(() => $('backdrop').classList.add('hidden'), 200);
+    document.body.style.overflow = '';
+  }
+  $('backdrop').addEventListener('click', closeSheets);
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
+  addEventListener('keydown', (e) => e.key === 'Escape' && closeSheets());
+
+  // ---------- item sheet ----------
+  function openItem(item) {
+    editing = { item, qty: 1, options: {}, note: '' };
+    // The photo is only fetched when the dish is tapped; the menu list stays text-only.
+    const photo = item.img ? `<img class="dish-photo" src="${esc(item.img)}" alt="${esc(item.name)}" decoding="async" onerror="this.remove();document.getElementById('itemSheet').classList.remove('has-photo')">` : '';
+    $('itemSheet').classList.toggle('has-photo', !!photo);
+    let html = `${photo}<h2>${esc(item.name)}</h2><p class="full-desc">${esc(L(item, 'desc'))}</p><div class="price">${money(item.price)}</div>`;
+    (item.options || []).forEach((g, gi) => {
+      const type = g.type === 'single' ? 'radio' : 'checkbox';
+      html += `<fieldset data-group="${gi}"><legend>${esc(L(g, 'name'))}<span class="req">${esc(t(g.required ? 'required' : 'optional'))}</span></legend>`;
+      g.choices.forEach((c) => {
+        html += `<label class="opt"><input type="${type}" name="g${gi}" value="${esc(c.name)}"><span>${esc(L(c, 'name'))}</span>${c.price ? `<em>+${money(c.price)}</em>` : ''}</label>`;
+      });
+      html += '</fieldset>';
+    });
+    html += `<fieldset><legend>${esc(t('special'))}</legend><textarea id="itemNote" rows="2" maxlength="200" placeholder="${esc(t('specialPh'))}"></textarea></fieldset>`;
+    $('itemBody').innerHTML = html;
+    $('itemBody').scrollTop = 0;
+    $('itemBody').querySelectorAll('input').forEach((inp) => inp.addEventListener('change', readOptions));
+    updateItemFoot();
+    openSheet($('itemSheet'));
+  }
+  function readOptions() {
+    editing.options = {};
+    (editing.item.options || []).forEach((g, gi) => {
+      const picked = [...$('itemBody').querySelectorAll(`input[name="g${gi}"]:checked`)].map((i) => i.value);
+      if (picked.length) editing.options[g.name] = picked;
+      const req = $('itemBody').querySelector(`fieldset[data-group="${gi}"] .req`);
+      if (req && g.required) req.classList.remove('missing');
+    });
+    updateItemFoot();
+  }
+  const unitPrice = (item, options) => item.price + (item.options || []).reduce((s, g) =>
+    s + (options[g.name] || []).reduce((t, n) => t + ((g.choices.find((c) => c.name === n) || {}).price || 0), 0), 0);
+  function updateItemFoot() {
+    $('qVal').textContent = editing.qty;
+    $('addPrice').textContent = money(unitPrice(editing.item, editing.options) * editing.qty);
+  }
+  $('qMinus').onclick = () => { if (editing.qty > 1) { editing.qty--; updateItemFoot(); } };
+  $('qPlus').onclick = () => { if (editing.qty < 20) { editing.qty++; updateItemFoot(); } };
+  $('addBtn').onclick = () => {
+    const { item, options, qty } = editing;
+    const missing = (item.options || []).map((g, gi) => [g, gi]).filter(([g]) => g.required && !(options[g.name] || []).length);
+    if (missing.length) {
+      missing.forEach(([, gi]) => $('itemBody').querySelector(`fieldset[data-group="${gi}"] .req`).classList.add('missing'));
+      $('itemBody').querySelector(`fieldset[data-group="${missing[0][1]}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast(t('pleaseChoose', { x: lang === 'th' ? L(missing[0][0], 'name') : missing[0][0].name.toLowerCase() }));
+      return;
+    }
+    const note = $('itemNote').value.trim();
+    const sig = JSON.stringify([item.id, options, note]);
+    const existing = cart.find((l) => JSON.stringify([l.id, l.options, l.note]) === sig);
+    if (existing) existing.qty = Math.min(20, existing.qty + qty);
+    else cart.push({ id: item.id, qty, options, note });
+    saveCart(); closeSheets(); render($('search').value); renderCart();
+    toast(t('added', { q: qty, name: item.name }));
+  };
+
+  // ---------- cart ----------
+  function cartTotals() {
+    let qty = 0, sum = 0;
+    cart.forEach((l) => { const it = byId(l.id); qty += l.qty; sum += unitPrice(it, l.options) * l.qty; });
+    return { qty, sum };
+  }
+  function renderCart() {
+    const { qty, sum } = cartTotals();
+    $('cartbar').classList.toggle('hidden', qty === 0);
+    $('cartQty').textContent = qty; $('cartTotal').textContent = money(sum); $('cartSum').textContent = money(sum);
+    $('cartLines').innerHTML = cart.map((l, idx) => {
+      const it = byId(l.id);
+      const opts = [...Object.values(l.options).flat().map(thChoice), l.note && `“${l.note}”`].filter(Boolean).join(' · ');
+      return `<div class="cart-line"><div class="info"><div class="name"><strong>${esc(it.name)}</strong></div>
+        ${opts ? `<div class="opts">${esc(opts)}</div>` : ''}<div class="price">${money(unitPrice(it, l.options) * l.qty)}</div></div>
+        <div class="stepper"><button data-dec="${idx}" aria-label="${esc(t(l.qty === 1 ? 'remove' : 'less'))}">${l.qty === 1 ? '×' : '−'}</button><span>${l.qty}</span><button data-inc="${idx}" aria-label="${esc(t('more'))}">+</button></div></div>`;
+    }).join('');
+    $('methods').innerHTML = (config ? config.paymentMethods : []).map((m) =>
+      `<button class="method ${m === method ? 'on' : ''}" data-m="${esc(m)}"><b>${esc(methodName(m))}</b><small>${esc(methodName(m, 1))}</small></button>`).join('');
+    $('sendBtn').textContent = t('continuePay', { sum: money(sum) });
+  }
+  $('methods').addEventListener('click', (e) => {
+    const b = e.target.closest('.method'); if (!b) return;
+    method = b.dataset.m; store.set('jerrados-method', method); renderCart();
+  });
+  $('cartLines').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.inc) cart[b.dataset.inc].qty = Math.min(20, cart[b.dataset.inc].qty + 1);
+    if (b.dataset.dec) { const l = cart[b.dataset.dec]; l.qty--; if (!l.qty) cart.splice(b.dataset.dec, 1); }
+    saveCart(); renderCart(); render($('search').value);
+    if (!cart.length) closeSheets();
+  });
+  function openCart() { showErr('cartError', ''); renderWho(); renderCart(); openSheet($('cartSheet')); }
+  $('openCart').onclick = openCart;
+
+  $('sendBtn').onclick = async () => {
+    if (!cart.length) return;
+    if (!hasSession()) { closeSheets(); openVerify(() => { show('app'); openCart(); }); return; }
+    const btn = $('sendBtn');
+    btn.disabled = true; btn.textContent = t('startingPay');
+    showErr('cartError', '');
+    const body = { table, k: key, note: $('orderNote').value.trim(), items: cart, method };
+    try {
+      const order = DEMO ? await demo.createOrder(body) : await api('/api/orders', body);
+      if (!DEMO) store.set(PENDING_KEY, order.id);
+      closeSheets();
+      if (order.payment.redirectUrl) { location.href = order.payment.redirectUrl; return; }
+      showPay(order);
+    } catch (err) {
+      if (err.data && err.data.needVerify) { session = null; store.del(SESSION_KEY); closeSheets(); openVerify(() => { show('app'); openCart(); }); return; }
+      showErr('cartError', netMsg(err));
+    } finally { btn.disabled = false; renderCart(); }
+  };
+
+  // ---------- payment ----------
+  let payPoll, payClock, payOrder;
+  function showPay(o) {
+    payOrder = o;
+    show('pay');
+    $('payAmount').textContent = money(o.total);
+    $('payFor').textContent = t('payFor', { n: o.table, c: o.items.reduce((s, l) => s + l.qty, 0) });
+    const qr = o.payment.method === 'promptpay' && o.payment.qrImage;
+    $('payQR').classList.toggle('hidden', !qr);
+    if (qr) { $('payImg').src = o.payment.qrImage; $('paySave').href = o.payment.qrImage; }
+    $('paySave').classList.toggle('hidden', DEMO && window.self !== window.top); // an embedded viewer can't download files
+    $('payCard').classList.toggle('hidden', o.payment.method !== 'card');
+    $('payTest').classList.toggle('hidden', !config.testMode.payments);
+    $('payWaiting').classList.remove('hidden');
+    showErr('payErr', ''); payErrKey = '';
+    clearInterval(payClock);
+    const tick = () => {
+      const left = Math.max(0, (o.payment.expiresAt || 0) - Date.now());
+      $('payTimer').textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`;
+      if (!left) { clearInterval(payClock); clearInterval(payPoll); payFailed('timeUp'); }
+    };
+    tick(); payClock = setInterval(tick, 1000);
+    clearInterval(payPoll);
+    if (!DEMO) payPoll = setInterval(checkPay, 3000);
+  }
+  async function checkPay() {
+    try { handlePay(await api('/api/orders/' + payOrder.id)); } catch {}
+  }
+  function handlePay(o) {
+    if (o.payment.status === 'paid') paid(o);
+    else if (o.payment.status === 'failed') payFailed('payFail');
+    else if (o.payment.status === 'expired' || o.status === 'payment_expired') payFailed('timeUp');
+  }
+  let payErrKey = '';
+  function payFailed(key) {
+    payErrKey = key; const msg = t(key);
+    clearInterval(payPoll); clearInterval(payClock); store.del(PENDING_KEY);
+    $('payWaiting').classList.add('hidden'); $('payQR').classList.add('hidden'); $('payTest').classList.add('hidden');
+    showErr('payErr', msg);
+  }
+  function paid(o) {
+    clearInterval(payPoll); clearInterval(payClock);
+    store.del(PENDING_KEY);
+    cart = []; saveCart(); $('orderNote').value = '';
+    renderCart(); render();
+    showDone(o);
+    if (!DEMO) { store.set(LAST_KEY, o.id); watchOrder(o.id); }
+    else { clearTimeout(demoT1); clearTimeout(demoT2); // show the kitchen progress a real order would get
+      demoT1 = setTimeout(() => doneOrder === o && setStatus('preparing'), 6000);
+      demoT2 = setTimeout(() => doneOrder === o && setStatus('served'), 15000); }
+  }
+  let demoT1, demoT2;
+  $('payCancel').onclick = () => {
+    clearInterval(payPoll); clearInterval(payClock);
+    store.del(PENDING_KEY);
+    show('app'); openCart();
+  };
+  async function simulate(outcome) {
+    try {
+      if (DEMO) { await new Promise((r) => setTimeout(r, 500)); handlePay(demo.settle(outcome)); }
+      else handlePay(await api('/api/payments/mock/' + payOrder.id, { outcome }));
+    } catch (err) { showErr('payErr', netMsg(err)); }
+  }
+  $('simPaid').onclick = () => simulate('paid');
+  $('simFail').onclick = () => simulate('failed');
+
+  // ---------- confirmation ----------
+  let doneOrder = null;
+  function showDone(order, keepScroll) {
+    doneOrder = order;
+    if (!keepScroll) show('done');
+    $('doneSub').innerHTML = `${esc(t('table', { n: order.table }))}${order.id !== 'demo' ? ` · ${esc(t('orderNo', { id: order.id }))}` : ''}<div class="paidline">${esc(t('paidBy', { sum: money(order.total), m: methodName(order.payment.method) }))}</div>`;
+    $('receipt').innerHTML = order.items.map((l) => {
+      const extra = [...(l.options || []).map(thChoice), l.note && `“${l.note}”`].filter(Boolean).join(' · ');
+      return `<div class="l"><span>${l.qty} × ${esc(l.name)}${extra ? `<br><span class="fine">${esc(extra)}</span>` : ''}</span><span>${money(l.lineTotal)}</span></div>`;
+    }).join('') + `<div class="l" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:800"><span>${esc(t('totalPaid'))}</span><span>${money(order.total)}</span></div>`;
+    lastStatus = null; setStatus(order.status);
+  }
+  let lastStatus = null;
+  function setStatus(s) {
+    const steps = ['new', 'preparing', 'served'];
+    const n = steps.indexOf(s);
+    steps.forEach((k, i) => $('st-' + k).classList.toggle('on', i <= n));
+    lastStatus = s;
+    if (s === 'cancelled' && !$('cancelNote')) $('doneSub').insertAdjacentHTML('beforeend', `<div class="fine" id="cancelNote">${esc(t('cancelled'))}</div>`);
+  }
+  let watchT;
+  async function watchOrder(id, onLoad = false) {
+    clearInterval(watchT);
+    const tick = async () => {
+      try {
+        const o = await api('/api/orders/' + id);
+        const finished = o.status === 'served' || o.status === 'cancelled';
+        if (onLoad) { onLoad = false; if (finished) { store.del(LAST_KEY); return clearInterval(watchT); } }
+        if (!$('done').classList.contains('hidden')) setStatus(o.status);
+        if (finished) { store.del(LAST_KEY); clearInterval(watchT); }
+      } catch (err) { if (err.status === 404) clearInterval(watchT); }
+    };
+    watchT = setInterval(tick, 5000); tick();
+  }
+  $('orderMore').onclick = () => { show('app'); render(); renderCart(); };
+
+  // ---------- language helpers ----------
+  function buildWords() {
+    WORD_TH = {};
+    items().forEach((i) => (i.options || []).forEach((g) => {
+      if (g.name_th) WORD_TH[g.name] = g.name_th;
+      g.choices.forEach((c) => { if (c.name_th) WORD_TH[c.name] = c.name_th; });
+    }));
+  }
+  function thChoice(name) { return lang === 'th' ? thWord(name) : name; }
+  function setTableLabels() {
+    $('cartTable').textContent = t('table', { n: table });
+    $('heroTable').textContent = t('heroTable', { n: table });
+  }
+  function setHeroLabel() { $('heroStart').textContent = hasSession() ? t('continueAs', { name: session.name }) : t('start'); }
+  function setLang(l) {
+    lang = l; store.set('jerrados-lang', l);
+    applyStatic(); renderCountries();
+    if (!menu) return;
+    setTableLabels(); setHeroLabel(); renderWho(); render($('search').value); renderCart();
+    if ($('itemSheet').classList.contains('show')) closeSheets();
+    if (!$('pay').classList.contains('hidden') && payOrder) {
+      $('payFor').textContent = t('payFor', { n: payOrder.table, c: payOrder.items.reduce((s, x) => s + x.qty, 0) });
+      if (payErrKey && !$('payErr').classList.contains('hidden')) showErr('payErr', t(payErrKey));
+    }
+    if (!$('done').classList.contains('hidden') && doneOrder) { const st = lastStatus; showDone(doneOrder, true); if (st) setStatus(st); }
+    if (!$('vResend').disabled) $('vResend').textContent = t('resend');
+  }
+
+  // ---------- install as an app (shareable demo site only) ----------
+  if (window.PWA_SITE) {
+    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const safari = ios && !/crios|fxios|edgios|gsa\//i.test(navigator.userAgent);
+    let deferred = null;
+    const shareIcon = '<svg class="share" viewBox="0 0 15 18" aria-label="Share"><path d="M7.5 1v10M4 4.5 7.5 1 11 4.5M3 7H1.5v10h12V7H12" fill="none" stroke="#1a73e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const showInstall = () => {
+      if (standalone || store.get('jerrados-install-dismissed', false) || document.querySelector('.install')) return;
+      if (!safari && !deferred) return;
+      const el = document.createElement('div'); el.className = 'install'; el.setAttribute('role', 'dialog');
+      const draw = () => { el.innerHTML = `<img src="img/share/apple-touch-icon.png" alt=""><div class="txt"><b>${esc(t('instTitle'))}</b>${safari ? t('instIos', { share: shareIcon }) : esc(t('instAndroid'))}</div>${deferred ? `<button class="go" type="button">${esc(t('instBtn'))}</button>` : ''}<button class="x" type="button" aria-label="${esc(t('instClose'))}">×</button>`; };
+      draw(); el.redraw = draw; document.body.appendChild(el);
+      el.addEventListener('click', async (e) => {
+        if (e.target.closest('.x')) { store.set('jerrados-install-dismissed', true); el.remove(); }
+        if (e.target.closest('.go') && deferred) { deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; el.remove(); }
+      });
+    };
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; setTimeout(showInstall, 1200); });
+    addEventListener('appinstalled', () => document.querySelector('.install')?.remove());
+    if (safari) setTimeout(showInstall, 1500);
+    document.addEventListener('click', (e) => { if (e.target.closest('[data-lang-toggle]')) setTimeout(() => document.querySelector('.install')?.redraw?.(), 0); });
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-lang-toggle]')) setLang(lang === 'th' ? 'en' : 'th'); });
+  applyStatic();
+
+  load();
+})();
+</script>
+</body>
+</html>
